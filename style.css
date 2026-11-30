@@ -446,3 +446,12 @@ h1 { font-size: 28px; font-weight: 800; letter-spacing: -.5px; }
 /* מחוץ למסך הבית המתג קומפקטי – בלי לוגו, כדי לחסוך מקום */
 body:not([data-view=home]) .rest-logo { display: none; }
 body:not([data-view=home]) .rest-sw .seg-b { padding: 7px 4px; }
+
+/* תמונה בכרטיס במקום האייקון, כשיש תמונה */
+.ticon.has-ph { position: relative; overflow: hidden; padding: 0; }
+.ticon.has-ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s; }
+.ticon.has-ph.loaded img { opacity: 1; }
+.ticon.has-ph.loaded span { visibility: hidden; }
+.ticon.has-ph.p1, .ticon.has-ph.p2 { box-shadow: none; }
+.ticon.has-ph.p1::after, .ticon.has-ph.p2::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2.5px var(--p1); }
+.ticon.has-ph.p2::after { box-shadow: inset 0 0 0 2.5px var(--p2); }

@@ -368,6 +368,14 @@ function render() {
     }
   } else html += list.map(cardHtml).join('');
   $('#main').innerHTML = html;
+  fillThumbs($('#main'));
+}
+// תמונה קטנה בכרטיס: התמונה הראשונה שהועלתה לתקלה
+async function fillThumbs(root) {
+  for (const img of root.querySelectorAll('img[data-thumb]')) {
+    const u = await photoURL(img.dataset.thumb);
+    if (u) { img.src = u; img.parentElement.classList.add('loaded'); }
+  }
 }
 function currentItems(applyFilter) {
   let list;
@@ -423,7 +431,9 @@ function cardHtml(it) {
   const when = t.status === 'closed' ? `נסגר ${ago(t.closedAt)}` : ago(t.createdAt);
   const progInOpen = ui.tab === 'open' && t.status === 'progress';
   return `<div class="card ${progInOpen ? 'is-prog' : ''}" data-open="${t.id}">
-    <div class="ticon p${t.prio}" aria-hidden="true">${TYPE_ICON[t.type] || '📝'}</div>
+    ${(t.photos || []).length
+      ? `<div class="ticon has-ph p${t.prio}" aria-hidden="true"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || '📝'}</span></div>`
+      : `<div class="ticon p${t.prio}" aria-hidden="true">${TYPE_ICON[t.type] || '📝'}</div>`}
     <div class="body"><div class="t">${esc(t.title)}</div>
       <div class="meta">${ui.dept === 'all' && ui.tab === 'closed' && t.dept ? `<span class="tag">${esc(t.dept)}</span>` : ''}
         ${progInOpen ? '<span class="tag st-prog">◐ בטיפול</span>' : ''}${prioTag(t)}
