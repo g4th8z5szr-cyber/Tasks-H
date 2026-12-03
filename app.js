@@ -442,6 +442,7 @@ function cardHtml(it) {
         ${t.contactId && contactName(t.contactId) ? `<span class="tag ${t.visitAt && t.status !== 'closed' ? 'visit' : ''}">👷 ${esc(contactName(t.contactId))}${t.visitAt && t.status !== 'closed' ? ` · ${whenTxt(t.visitAt)}` : ''}</span>` : ''}
         ${(() => { const ds = dueState(t); return ds ? `<span class="tag ${ds.cls}">${ds.txt}</span>` : ''; })()}
         ${t.inv && t.inv.st !== 'paid' ? invTag(t) : ''}
+        ${t.bell && t.bell > Date.now() && t.status !== 'closed' ? `<span class="tag">🔔 ${whenTxt(t.bell)}</span>` : ''}
         <span>${when}</span></div>
       ${t.notes ? `<div class="desc">${esc(t.notes)}</div>` : ''}
       ${t.status === 'closed' && t.treatment ? `<div class="meta">טיפול: ${esc(t.treatment)}</div>` : ''}
@@ -779,6 +780,58 @@ function taskEdit(id) {
   fillPhotos($('#sheet'));
 }
 
+/* --- 🔔 תזכורת ביומן של האייפון (קובץ יומן שנוצר בטלפון, בלי אינטרנט) --- */
+function icsEsc(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
+function icsTime(ts) { return new Date(ts).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+function buildIcs(t, ts) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//tk//tasks//HE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT', `UID:${t.id}-${ts}@tk`, `DTSTAMP:${icsTime(Date.now())}`, `DTSTART:${icsTime(ts)}`, `DTEND:${icsTime(ts + 15 * 60000)}`,
+    `SUMMARY:${icsEsc('🔔 ' + t.title)}`,
+    `DESCRIPTION:${icsEsc([restName(t.rest), t.dept, t.notes].filter(Boolean).join(' – '))}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(t.title)}`, 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR'];
+  return lines.join('\r\n') + '\r\n';
+}
+function bellDefault(t) {
+  if (t.bell && t.bell > Date.now()) return t.bell;
+  if (t.visitAt && t.visitAt - 30 * 60000 > Date.now()) return t.visitAt - 30 * 60000;
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d.getTime();
+}
+function bellSheet(id) {
+  const t = db.tasks.find(x => x.id === id); if (!t) return;
+  sheetState = { kind: 'bell', id };
+  const at = (days, h, m) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m || 0, 0, 0); return d.getTime(); };
+  const quick = [
+    { n: 'בעוד שעה', ts: Math.ceil((Date.now() + 3600000) / 300000) * 300000 },
+    { n: 'היום 17:00', ts: at(0, 17) },
+    { n: 'מחר 09:00', ts: at(1, 9) },
+    { n: 'מחר 14:00', ts: at(1, 14) },
+  ].filter(q => q.ts > Date.now() + 60000);
+  if (t.visitAt && t.visitAt - 30 * 60000 > Date.now()) quick.unshift({ n: 'חצי שעה לפני שהטכנאי מגיע', ts: t.visitAt - 30 * 60000 });
+  openSheet(`<h2>🔔 תזכורת בטלפון</h2>
+    <p class="note">התזכורת נכנסת ליומן של האייפון, ושם קופצת התראה בשעה שבחרתם. הכול נשאר בטלפון.</p>
+    <div class="kv"><b>${esc(t.title)}</b></div>
+    <label>מתי להזכיר?</label>
+    <div class="chips">${quick.map(q => `<button class="chip" data-bellq="${q.ts}">${esc(q.n)}</button>`).join('')}</div>
+    <input id="bell-dt" type="datetime-local" class="field mt8" value="${toInputDT(bellDefault(t))}">
+    <div class="dv-bar"><button class="btn" data-x="cancel">ביטול</button><button class="btn primary" data-x="bell-go">🔔 הוספה ליומן</button></div>`);
+}
+async function deliverIcs(t, ts) {
+  const ics = buildIcs(t, ts), name = 'תזכורת.ics';
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  // ניסיון ראשון: פתיחה ישירה (באייפון נפתח חלון "הוספה ליומן")
+  try {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+    return;
+  } catch (e) { /* נמשיך לשיתוף */ }
+  try {
+    const file = new File([ics], name, { type: 'text/calendar' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+  } catch (e) { /* בוטל */ }
+}
+
 /* --- חלון תקלה: קודם סיכום לקריאה, ועריכה רק בלחיצה --- */
 function taskDetail(id) {
   const t = db.tasks.find(x => x.id === id); if (!t) return;
@@ -796,6 +849,7 @@ function taskDetail(id) {
   if (c) rows.push(row('👷', esc(c.name), [c.role && esc(c.role), t.visitAt && t.status !== 'closed' ? `<span class="visit-txt">מגיע ${whenTxt(t.visitAt)}</span>` : ''].filter(Boolean).join(' · '), callBtn(c, true)));
   else if (t.status !== 'closed' && t.type !== 'task') rows.push(row('👷', 'לא שובץ איש מקצוע', '', '<button class="link-btn mt0" data-x="d-edit">שיבוץ</button>'));
   if (ds) rows.push(row('📅', ds.txt.replace(/^⚠ /, ''), '', '', `class="dv-row ${ds.cls}"`));
+  if (t.bell && t.bell > Date.now() && t.status !== 'closed') rows.push(row('🔔', `תזכורת ${whenTxt(t.bell)}`, 'ביומן של האייפון', '<button class="link-btn mt0" data-x="d-bell">שינוי</button>'));
   if (t.inv) rows.push(row('🧾', invTag(t), t.inv.amount ? fmtMoney(t.inv.amount) : '', '<span class="note">›</span>', `data-invedit="${t.id}"`));
   if (t.notes) rows.push(row('📝', 'תיאור', esc(t.notes)));
   openSheet(`
@@ -804,7 +858,7 @@ function taskDetail(id) {
       <div class="dv-hd"><h2 class="dv-title">${esc(t.title)}</h2><div class="dv-sub">${esc(restName(t.rest))} · ${DEPT_ICON[t.dept] || ''} ${esc(t.dept || '')} · ${esc(typeName(t.type))}</div></div>
     </div>
     <div class="dv-pills"><span class="tag ${ST[1]}">${ST[0]}</span>${prioTag(t) || `<span class="tag">${prioName(t.prio)}</span>`}${t.repeats ? `<span class="tag rep">↻ חוזרת ×${t.repeats + 1}</span>` : ''}<span class="dv-age">${t.status === 'closed' ? `נסגרה ${ago(t.closedAt)}` : ageTxt(t.createdAt)}</span>
-      <button class="btn small dv-edit" data-x="d-edit">✏️ עריכה</button></div>
+      <span class="dv-btns">${t.status !== 'closed' ? '<button class="btn small" data-x="d-bell" aria-label="תזכורת בטלפון">🔔</button>' : ''}<button class="btn small" data-x="d-edit">✏️ עריכה</button></span></div>
     ${rows.length ? `<div class="dv-rows">${rows.join('')}</div>` : ''}
     ${t.status === 'closed' && (t.treatment || (t.closePhotos || []).length) ? `<div class="dv-done"><b>✓ איך טופל</b>${t.treatment ? `<p>${esc(t.treatment)}</p>` : ''}${(t.closePhotos || []).length ? thumbs(t.closePhotos) : ''}</div>` : ''}
     ${t.status !== 'closed' ? repeatBox(rel) : ''}
@@ -1583,6 +1637,10 @@ document.addEventListener('click', e => {
     ui.tab = to; window.scrollTo(0, 0); return render();
   }
   if (el.dataset.status) { ui.tab = el.dataset.status; ui.q = ''; $('#search').value = ''; window.scrollTo(0, 0); return render(); }
+  if (el.dataset.bellq) {
+    const i = $('#bell-dt'); if (i) i.value = toInputDT(Number(el.dataset.bellq));
+    el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el)); return;
+  }
   if (el.dataset.gotodept) { ui.tab = 'open'; ui.dept = el.dataset.gotodept; window.scrollTo(0, 0); return render(); }
   if (el.dataset.sheet) { const f = { inv: invoicesSheet, all: overviewSheet, contacts: contactsSheet, stats: () => statsSheet(0) }[el.dataset.sheet]; return f && f(); }
   if (el.dataset.rest && el.closest('#rest-sw')) { setRest(el.dataset.rest); window.scrollTo(0, 0); return render(); }
@@ -1640,6 +1698,15 @@ document.addEventListener('click', e => {
     case 'd-clear-visit': $('#d-visit').value = ''; return;
     case 'd-save': detailCollect(t); save(); render(); taskDetail(t.id); return toast('נשמר');
     case 'd-edit': return taskEdit(t.id);
+    case 'd-bell': return bellSheet(t.id);
+    case 'bell-go': {
+      const ts = parseDT($('#bell-dt').value);
+      if (!ts || ts < Date.now()) { toast('בחרו זמן עתידי'); return; }
+      t.bell = ts; addLog(t, `🔔 תזכורת נקבעה ל־${whenTxt(ts)}`); save(); render();
+      deliverIcs(t, ts);
+      setTimeout(() => taskDetail(t.id), 300);
+      return toast('בחלון שנפתח לחצו "הוספה" כדי להכניס ליומן');
+    }
     case 'd-view': return taskDetail(t.id);
     case 'start': detailCollect(t); setStatus(t, 'progress'); save(); closeSheet(); render(); return toast('הועבר לטיפול');
     case 'reopen': detailCollect(t); setStatus(t, 'open'); save(); closeSheet(); render(); return toast('הוחזר לפתוחות');

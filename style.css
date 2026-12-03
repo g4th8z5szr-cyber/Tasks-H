@@ -490,3 +490,6 @@ body:not([data-view=home]) .rest-sw .seg-b { padding: 7px 4px; }
   border-top: 1px solid var(--line); }
 .dv-bar .btn { padding: 15px 8px; font-size: 16px; }
 .dv-bar .btn.ok { flex: 1.4; }
+
+.dv-btns { margin-inline-start: auto; display: flex; gap: 6px; }
+.dv-btns .btn { padding: 7px 12px; }
