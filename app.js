@@ -770,7 +770,7 @@ function taskEdit(id) {
     <div class="row mt0 center">${contactSelect('d-contact', t.contactId)}${(() => { const c = db.contacts.find(x => x.id === t.contactId); return callBtn(c, true); })()}</div>
     <div id="d-visit-wrap" class="${t.contactId ? '' : 'hidden'}"><label>📅 מתי איש המקצוע מגיע? (לא חובה)</label>
       <div class="row mt0"><input id="d-visit" type="datetime-local" class="field" value="${toInputDT(t.visitAt)}"><button class="btn small" data-x="d-clear-visit">ניקוי</button></div></div>
-    <label>🧾 חשבונית</label>${t.inv ? `<div class="inv-box" data-invedit="${t.id}">${invTag(t)}${t.inv.amount ? ` <b>${fmtMoney(t.inv.amount)}</b>` : ''}<span class="note">עריכה ›</span></div>` : `<button class="link-btn mt0" data-invadd="${t.id}">+ מעקב חשבונית</button>`}
+    <div id="d-inv-wrap" class="${t.inv || t.contactId ? '' : 'hidden'}"><label>🧾 חשבונית</label>${t.inv ? `<div class="inv-box" data-invedit="${t.id}">${invTag(t)}${t.inv.amount ? ` <b>${fmtMoney(t.inv.amount)}</b>` : ''}<span class="note">עריכה ›</span></div>` : `<button class="link-btn mt0" data-invadd="${t.id}">+ מעקב חשבונית</button><div class="note">החשבונית תיכנס למעקב לבד כשהטיפול יסתיים.</div>`}</div>
     <label>📷 תמונות</label>${photoStrip(t.photos)}
     ${t.closePhotos && t.closePhotos.length ? `<label>📷 תמונות מהטיפול</label>${thumbs(t.closePhotos)}` : ''}
     <label>📝 תיאור / הערות</label><textarea id="d-notes" placeholder="תיאור התקלה, מספר דגם, מספר קריאה...">${esc(t.notes || '')}</textarea>
@@ -1540,6 +1540,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'd-contact' && $('#d-visit-wrap')) $('#d-visit-wrap').classList.toggle('hidden', !e.target.value);
+  if (e.target.id === 'd-contact' && $('#d-inv-wrap') && !$('#d-inv-wrap .inv-box')) $('#d-inv-wrap').classList.toggle('hidden', !e.target.value);
   if (e.target.id === 'q-contact' && sheetState) {
     sheetState.manual.contact = true; sheetState.contactId = e.target.value || null;
     $('#q-csug').textContent = '';
