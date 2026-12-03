@@ -748,9 +748,9 @@ function quickSave() {
 }
 
 /* --- פרטי משימה --- */
-function taskDetail(id) {
+function taskEdit(id) {
   const t = db.tasks.find(x => x.id === id); if (!t) return;
-  sheetState = { kind: 'detail', id, rest: t.rest || 'ramah', dept: t.dept, type: t.type, prio: t.prio };
+  sheetState = { kind: 'detail', mode: 'edit', id, rest: t.rest || 'ramah', dept: t.dept, type: t.type, prio: t.prio };
   const rel = findSimilar(t.title, t.dept, t.id, t.rest);
   let actions = '';
   const doneLbl = t.type === 'task' ? '✓ סיום משימה' : '✓ סיום טיפול – סגירת התקלה';
@@ -758,9 +758,8 @@ function taskDetail(id) {
   else if (t.status === 'progress') actions = `<button class="btn ok full big" data-x="close">${doneLbl}</button>`;
   else actions = `<button class="btn full" data-x="reopen">↺ פתיחה מחדש</button>`;
 
-  openSheet(`<h2>פרטי ${t.type === 'task' ? 'משימה' : 'תקלה'}</h2>
-    <input id="d-title" class="field" value="${esc(t.title)}">
-    ${t.status !== 'closed' ? repeatBox(rel) : ''}
+  openSheet(`<h2>✏️ עריכת ${t.type === 'task' ? 'משימה' : 'תקלה'}</h2>
+    <label>שם</label><input id="d-title" class="field" value="${esc(t.title)}">
     <label>מסעדה</label>${pickChips('rest', RESTS.map(r => ({ v: r.id, name: r.name })), sheetState.rest)}
     <label>מחלקה</label><div id="pick-dept">${pickChips('dept', deptsOf(sheetState.rest), t.dept)}</div>
     <label>סוג</label>${pickChips('type', TYPES, t.type)}
@@ -776,16 +775,50 @@ function taskDetail(id) {
     ${t.closePhotos && t.closePhotos.length ? `<label>📷 תמונות מהטיפול</label>${thumbs(t.closePhotos)}` : ''}
     <label>📝 תיאור / הערות</label><textarea id="d-notes" placeholder="תיאור התקלה, מספר דגם, מספר קריאה...">${esc(t.notes || '')}</textarea>
     ${t.status === 'closed' ? `<label>איך טופל</label><textarea id="d-treat">${esc(t.treatment || '')}</textarea>` : ''}
-    <label>עדכון מהלך הטיפול</label>
-    <div class="row mt0"><input id="d-log" class="field" placeholder="למשל: הוזמן טכנאי לשעה 10"><button class="btn small primary" data-x="log">הוסף</button></div>
-    <div class="hist">${(t.log || []).slice().reverse().map(l => `<div class="h"><small>${fmtDT.format(l.t)}</small>${esc(l.text)}</div>`).join('')}
-      <div class="h"><small>${fmtDT.format(t.createdAt)}</small>נפתח</div></div>
-    ${rel.length ? `<label>היסטוריה של תקלות דומות</label><div class="hist">${rel.map(r => `<div class="h"><small>${fmtD.format(r.createdAt)} · ${r.status === 'closed' ? 'נסגר' : r.status === 'progress' ? 'בטיפול' : 'פתוח'}</small>${esc(r.title)}${r.treatment ? `<br><b>טיפול:</b> ${esc(r.treatment)}` : ''}</div>`).join('')}</div>` : ''}
-    <div class="row"><button class="btn danger" data-x="del">מחק</button><button class="btn primary" data-x="d-save">שמור שינויים</button></div>
-    <div class="final-actions">${actions}</div>`);
+    <div class="dv-bar"><button class="btn danger" data-x="del">מחיקה</button><button class="btn" data-x="d-view">ביטול</button><button class="btn primary" data-x="d-save">שמירה</button></div>`);
   fillPhotos($('#sheet'));
 }
+
+/* --- חלון תקלה: קודם סיכום לקריאה, ועריכה רק בלחיצה --- */
+function taskDetail(id) {
+  const t = db.tasks.find(x => x.id === id); if (!t) return;
+  sheetState = { kind: 'detail', mode: 'view', id, rest: t.rest || 'ramah', dept: t.dept, type: t.type, prio: t.prio };
+  const rel = findSimilar(t.title, t.dept, t.id, t.rest);
+  const c = db.contacts.find(x => x.id === t.contactId);
+  const ds = dueState(t);
+  const ST = { open: ['פתוחה', 'st-open'], progress: ['בטיפול', 'st-prog'], closed: ['סגורה', 'st-done'] }[t.status];
+  const doneLbl = t.type === 'task' ? '✓ סיום משימה' : '✓ סיום טיפול';
+  const actions = t.status === 'open' ? `<button class="btn primary" data-x="start">◐ העברה לטיפול</button><button class="btn ok" data-x="close">${doneLbl}</button>`
+    : t.status === 'progress' ? `<button class="btn ok" data-x="close">${doneLbl} – סגירת ה${t.type === 'task' ? 'משימה' : 'תקלה'}</button>`
+    : `<button class="btn" data-x="reopen">↺ פתיחה מחדש</button>`;
+  const row = (ic, main, sub, extra, attr) => `<div class="dv-row" ${attr || ''}><span class="dv-ic" aria-hidden="true">${ic}</span><span class="dv-txt"><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</span>${extra || ''}</div>`;
+  const rows = [];
+  if (c) rows.push(row('👷', esc(c.name), [c.role && esc(c.role), t.visitAt && t.status !== 'closed' ? `<span class="visit-txt">מגיע ${whenTxt(t.visitAt)}</span>` : ''].filter(Boolean).join(' · '), callBtn(c, true)));
+  else if (t.status !== 'closed' && t.type !== 'task') rows.push(row('👷', 'לא שובץ איש מקצוע', '', '<button class="link-btn mt0" data-x="d-edit">שיבוץ</button>'));
+  if (ds) rows.push(row('📅', ds.txt.replace(/^⚠ /, ''), '', '', `class="dv-row ${ds.cls}"`));
+  if (t.inv) rows.push(row('🧾', invTag(t), t.inv.amount ? fmtMoney(t.inv.amount) : '', '<span class="note">›</span>', `data-invedit="${t.id}"`));
+  if (t.notes) rows.push(row('📝', 'תיאור', esc(t.notes)));
+  openSheet(`
+    <div class="dv-head">
+      ${(t.photos || []).length ? `<div class="ticon big has-ph p${t.prio}"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || '📝'}</span></div>` : `<div class="ticon big p${t.prio}" aria-hidden="true">${TYPE_ICON[t.type] || '📝'}</div>`}
+      <div class="dv-hd"><h2 class="dv-title">${esc(t.title)}</h2><div class="dv-sub">${esc(restName(t.rest))} · ${DEPT_ICON[t.dept] || ''} ${esc(t.dept || '')} · ${esc(typeName(t.type))}</div></div>
+    </div>
+    <div class="dv-pills"><span class="tag ${ST[1]}">${ST[0]}</span>${prioTag(t) || `<span class="tag">${prioName(t.prio)}</span>`}${t.repeats ? `<span class="tag rep">↻ חוזרת ×${t.repeats + 1}</span>` : ''}<span class="dv-age">${t.status === 'closed' ? `נסגרה ${ago(t.closedAt)}` : ageTxt(t.createdAt)}</span>
+      <button class="btn small dv-edit" data-x="d-edit">✏️ עריכה</button></div>
+    ${rows.length ? `<div class="dv-rows">${rows.join('')}</div>` : ''}
+    ${t.status === 'closed' && (t.treatment || (t.closePhotos || []).length) ? `<div class="dv-done"><b>✓ איך טופל</b>${t.treatment ? `<p>${esc(t.treatment)}</p>` : ''}${(t.closePhotos || []).length ? thumbs(t.closePhotos) : ''}</div>` : ''}
+    ${t.status !== 'closed' ? repeatBox(rel) : ''}
+    <label>📷 תמונות</label>${photoStrip(t.photos)}
+    <label>עדכון מהלך הטיפול</label>
+    <div class="row mt0"><input id="d-log" class="field" placeholder="למשל: הוזמן טכנאי לשעה 10" enterkeyhint="done"><button class="btn small primary" data-x="log">הוסף</button></div>
+    <div class="hist">${(t.log || []).slice().reverse().map(l => `<div class="h"><small>${fmtDT.format(l.t)}</small>${esc(l.text)}</div>`).join('')}
+      <div class="h"><small>${fmtDT.format(t.createdAt)}</small>נפתח</div></div>
+    ${rel.length ? `<label>תקלות דומות מהעבר</label><div class="hist">${rel.map(r => `<div class="h"><small>${fmtD.format(r.createdAt)} · ${r.status === 'closed' ? 'נסגר' : r.status === 'progress' ? 'בטיפול' : 'פתוח'}</small>${esc(r.title)}${r.treatment ? `<br><b>טיפול:</b> ${esc(r.treatment)}` : ''}</div>`).join('')}</div>` : ''}
+    <div class="dv-bar">${actions}</div>`, true);
+  fillPhotos($('#sheet')); fillThumbs($('#sheet'));
+}
 function detailCollect(t) {
+  if (!$('#d-title')) return; // במצב קריאה אין שדות לעריכה
   const title = $('#d-title').value.trim(); if (title) t.title = title;
   t.notes = $('#d-notes').value.trim();
   t.due = parseDate($('#d-due').value);
@@ -1604,7 +1637,9 @@ document.addEventListener('click', e => {
     }
     case 'd-clear-due': $('#d-due').value = ''; return;
     case 'd-clear-visit': $('#d-visit').value = ''; return;
-    case 'd-save': detailCollect(t); save(); closeSheet(); render(); return toast('נשמר');
+    case 'd-save': detailCollect(t); save(); render(); taskDetail(t.id); return toast('נשמר');
+    case 'd-edit': return taskEdit(t.id);
+    case 'd-view': return taskDetail(t.id);
     case 'start': detailCollect(t); setStatus(t, 'progress'); save(); closeSheet(); render(); return toast('הועבר לטיפול');
     case 'reopen': detailCollect(t); setStatus(t, 'open'); save(); closeSheet(); render(); return toast('הוחזר לפתוחות');
     case 'close': detailCollect(t); save(); return closeFlow(t.id);
