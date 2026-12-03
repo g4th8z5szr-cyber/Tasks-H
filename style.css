@@ -493,3 +493,11 @@ body:not([data-view=home]) .rest-sw .seg-b { padding: 7px 4px; }
 
 .dv-btns { margin-inline-start: auto; display: flex; gap: 6px; }
 .dv-btns .btn { padding: 7px 12px; }
+
+/* בחירת איש קשר מהאייפון */
+.pick-box { background: var(--accent-soft); border-radius: 16px; padding: 12px; margin-bottom: 4px; }
+.pick-steps { margin: 10px 0 4px; padding-inline-start: 20px; font-size: 14px; line-height: 1.6; }
+.sheet label.vcf-lbl { position: relative; display: inline-block; font-size: 13px; color: var(--accent); margin: 4px 0 0; overflow: hidden; }
+.vcf-in { position: absolute; inset: 0; opacity: 0; font-size: 0; }
+
+.qrow { grid-template-columns: repeat(3, 1fr); }

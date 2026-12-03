@@ -441,7 +441,6 @@ function cardHtml(it) {
         ${(t.photos || []).length + (t.closePhotos || []).length ? `<span class="tag">📷 ${(t.photos || []).length + (t.closePhotos || []).length}</span>` : ''}
         ${t.contactId && contactName(t.contactId) ? `<span class="tag ${t.visitAt && t.status !== 'closed' ? 'visit' : ''}">👷 ${esc(contactName(t.contactId))}${t.visitAt && t.status !== 'closed' ? ` · ${whenTxt(t.visitAt)}` : ''}</span>` : ''}
         ${(() => { const ds = dueState(t); return ds ? `<span class="tag ${ds.cls}">${ds.txt}</span>` : ''; })()}
-        ${t.inv && t.inv.st !== 'paid' ? invTag(t) : ''}
         ${t.bell && t.bell > Date.now() && t.status !== 'closed' ? `<span class="tag">🔔 ${whenTxt(t.bell)}</span>` : ''}
         <span>${when}</span></div>
       ${t.notes ? `<div class="desc">${esc(t.notes)}</div>` : ''}
@@ -501,7 +500,6 @@ function homeHtml() {
     if (st.days <= 0) todayRows.push({ s: today + 2, ic: '↻', txt: r.title, sub: st.txt, attr: `data-open-r="${r.id}"`, late: st.days < 0 });
   }
   todayRows.sort((a, b) => a.s - b.s);
-  const inv = invoicesPending();
 
   return `<section class="home">
     <p class="hm-date">${dateLine}</p>
@@ -520,7 +518,6 @@ function homeHtml() {
       <button class="trow ${x.late ? 'late' : ''}" ${x.attr}><span class="tr-ic" aria-hidden="true">${x.ic}</span><span class="tr-body"><b>${esc(x.txt)}</b><small>${esc(x.sub)}</small></span></button>`).join('')}</div>` : ''}
 
     <div class="qrow">
-      <button class="qtile" data-sheet="inv"><span aria-hidden="true">🧾</span>חשבוניות${inv ? `<b class="badge">${inv}</b>` : ''}</button>
       <button class="qtile" data-sheet="all"><span aria-hidden="true">🗂️</span>שתי המסעדות</button>
       <button class="qtile" data-sheet="contacts"><span aria-hidden="true">📇</span>אנשי קשר</button>
       <button class="qtile" data-sheet="stats"><span aria-hidden="true">📊</span>סיכום חודשי</button>
@@ -771,7 +768,6 @@ function taskEdit(id) {
     <div class="row mt0 center">${contactSelect('d-contact', t.contactId)}${(() => { const c = db.contacts.find(x => x.id === t.contactId); return callBtn(c, true); })()}</div>
     <div id="d-visit-wrap" class="${t.contactId ? '' : 'hidden'}"><label>📅 מתי איש המקצוע מגיע? (לא חובה)</label>
       <div class="row mt0"><input id="d-visit" type="datetime-local" class="field" value="${toInputDT(t.visitAt)}"><button class="btn small" data-x="d-clear-visit">ניקוי</button></div></div>
-    <div id="d-inv-wrap" class="${t.inv || t.contactId ? '' : 'hidden'}"><label>🧾 חשבונית</label>${t.inv ? `<div class="inv-box" data-invedit="${t.id}">${invTag(t)}${t.inv.amount ? ` <b>${fmtMoney(t.inv.amount)}</b>` : ''}<span class="note">עריכה ›</span></div>` : `<button class="link-btn mt0" data-invadd="${t.id}">+ מעקב חשבונית</button><div class="note">החשבונית תיכנס למעקב לבד כשהטיפול יסתיים.</div>`}</div>
     <label>📷 תמונות</label>${photoStrip(t.photos)}
     ${t.closePhotos && t.closePhotos.length ? `<label>📷 תמונות מהטיפול</label>${thumbs(t.closePhotos)}` : ''}
     <label>📝 תיאור / הערות</label><textarea id="d-notes" placeholder="תיאור התקלה, מספר דגם, מספר קריאה...">${esc(t.notes || '')}</textarea>
@@ -850,7 +846,6 @@ function taskDetail(id) {
   else if (t.status !== 'closed' && t.type !== 'task') rows.push(row('👷', 'לא שובץ איש מקצוע', '', '<button class="link-btn mt0" data-x="d-edit">שיבוץ</button>'));
   if (ds) rows.push(row('📅', ds.txt.replace(/^⚠ /, ''), '', '', `class="dv-row ${ds.cls}"`));
   if (t.bell && t.bell > Date.now() && t.status !== 'closed') rows.push(row('🔔', `תזכורת ${whenTxt(t.bell)}`, 'ביומן של האייפון', '<button class="link-btn mt0" data-x="d-bell">שינוי</button>'));
-  if (t.inv) rows.push(row('🧾', invTag(t), t.inv.amount ? fmtMoney(t.inv.amount) : '', '<span class="note">›</span>', `data-invedit="${t.id}"`));
   if (t.notes) rows.push(row('📝', 'תיאור', esc(t.notes)));
   openSheet(`
     <div class="dv-head">
@@ -908,7 +903,7 @@ function closeFlow(id) {
     <label>מה עשית / איך טופל? (יוצג בפעם הבאה שהתקלה תחזור)</label>
     <textarea id="c-treat" placeholder="למשל: הוחלף מאוורר במדחס, טכנאי משה 050-...">${esc(t.treatment || '')}</textarea>
     <label>👷 מי טיפל? (לא חובה)</label>${contactSelect('c-contact', t.contactId || (prev && prev.contactId) || null)}
-    ${t.inv ? '' : '<div class="note mt8">🧾 אם נבחר איש מקצוע, החשבונית תיכנס לבד למעקב החשבוניות.</div>'}
+
     ${prev ? `<button class="btn small mt8" data-x="c-prev">כמו בפעם הקודמת: ${esc(prev.treatment.slice(0, 40))}${prev.treatment.length > 40 ? '…' : ''}</button>` : ''}
     <label>📷 תמונה של הטיפול (לא חובה)</label>${photoStrip([])}
     <div class="row"><button class="btn" data-x="cancel">ביטול</button><button class="btn ok" data-x="c-save">סגור משימה</button></div>`);
@@ -1288,16 +1283,21 @@ function importContacts(list) {
   }
   save();
   if (added === 1) { toast('נוסף – אפשר לבחור תפקיד ומחלקה'); return contactEdit(lastId); }
-  closeSheet(); render(); toast(added ? `נוספו ${added} אנשי קשר` : 'אנשי הקשר כבר קיימים ברשימה');
+  render(); contactsSheet(); toast(added ? `נוספו ${added} אנשי קשר` : 'אנשי הקשר כבר קיימים ברשימה');
 }
 function contactEdit(id) {
   const c = id ? db.contacts.find(x => x.id === id) : null;
   sheetState = { kind: 'contact', id, dept: c ? c.dept : null };
   const jobs = c ? db.tasks.filter(t => t.contactId === c.id).sort((a, b) => b.createdAt - a.createdAt) : [];
   openSheet(`<h2>${c ? 'איש קשר' : 'איש קשר חדש'}</h2>
+    ${c ? '' : `<div class="pick-box">
+      <button class="btn primary full" data-x="ce-pick">📱 בחירה מאנשי הקשר באייפון</button>
+      <ol class="pick-steps"><li>אחרי הלחיצה נפתחת המקלדת על שדה השם.</li><li>מעל המקלדת לוחצים <b>"מילוי אוטומטי"</b> או על סמל איש הקשר 👤.</li><li>בוחרים <b>"איש קשר אחר"</b> ואת הטכנאי, והשם והטלפון מתמלאים לבד.</li></ol>
+      <label class="link-btn mt0 vcf-lbl">או: ייבוא מכרטיס איש קשר (vcf)<input class="vcf-in" type="file" accept=".vcf,text/vcard,text/x-vcard,text/directory" multiple></label>
+    </div>`}
     <form id="ce-form" autocomplete="on">
-    <label>שם</label><input id="ce-name" name="name" class="field" value="${c ? esc(c.name) : ''}" placeholder="למשל: משה קירור" autocomplete="name">
-    <label>טלפון</label><input id="ce-phone" name="tel" class="field" type="tel" inputmode="tel" value="${c ? esc(c.phone || '') : ''}" placeholder="050-0000000" autocomplete="tel">
+    <label>שם</label><input id="ce-name" name="name" class="field" value="${c ? esc(c.name) : ''}" placeholder="למשל: משה קירור" autocomplete="name" enterkeyhint="next">
+    <label>טלפון</label><div class="row mt0"><input id="ce-phone" name="tel" class="field" type="tel" inputmode="tel" value="${c ? esc(c.phone || '') : ''}" placeholder="050-0000000" autocomplete="tel"><button class="btn small" type="button" data-x="ce-paste">📋 הדבקה</button></div>
     </form>
     <label>תפקיד</label><input id="ce-role" class="field" value="${c ? esc(c.role || '') : ''}" placeholder="למשל: טכנאי קירור" autocomplete="off">
     <div class="chips pick-roles">${ROLES.map(r => `<button class="chip" data-role="${esc(r)}">${esc(r)}</button>`).join('')}</div>
@@ -1537,6 +1537,17 @@ document.addEventListener('click', e => {
       (t.inv.photos || []).forEach(id => photoDel(id)); delete t.inv; save(); render(); closeSheet(); return;
     }
     case 'c-new': return contactEdit(null);
+    case 'ce-pick': { const n = $('#ce-name'); n.focus(); n.scrollIntoView({ block: 'center' }); return; }
+    case 'ce-paste':
+      if (!navigator.clipboard || !navigator.clipboard.readText) return toast('העתיקו את המספר ואז הדביקו בלחיצה ארוכה על השדה');
+      navigator.clipboard.readText().then(txt => {
+        const m = String(txt || '').match(/\+?[\d][\d\s\-()]{6,}\d/);
+        if (!m) return toast('לא נמצא מספר טלפון בטקסט שהועתק');
+        $('#ce-phone').value = m[0].replace(/[^\d+]/g, '').replace(/^\+972/, '0');
+        const rest = String(txt).replace(m[0], '').trim();
+        if (rest && !$('#ce-name').value.trim() && rest.length < 40) $('#ce-name').value = rest;
+      }).catch(() => toast('העתיקו את המספר ואז הדביקו בלחיצה ארוכה על השדה'));
+      return;
     case 'c-vcf': return $('#vcf-input').click();
     case 'c-pick':
       navigator.contacts.select(['name', 'tel'], { multiple: true }).then(res => {
@@ -1595,6 +1606,21 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'd-contact' && $('#d-visit-wrap')) $('#d-visit-wrap').classList.toggle('hidden', !e.target.value);
   if (e.target.id === 'd-contact' && $('#d-inv-wrap') && !$('#d-inv-wrap .inv-box')) $('#d-inv-wrap').classList.toggle('hidden', !e.target.value);
+  if (e.target.classList && e.target.classList.contains('vcf-in') && e.target.files.length) {
+    const files = [...e.target.files]; e.target.value = '';
+    Promise.all(files.map(f => f.text())).then(texts => {
+      const list = texts.flatMap(parseVcf);
+      if (!list.length) return toast('לא נמצא איש קשר בקובץ');
+      if (list.length === 1) {
+        const c = list[0];
+        $('#ce-name').value = c.name || ''; $('#ce-phone').value = c.phone || '';
+        if (c.role && !$('#ce-role').value) $('#ce-role').value = c.role;
+        if (c.notes && !$('#ce-notes').value) $('#ce-notes').value = c.notes;
+        return toast('הפרטים מולאו – בחרו תפקיד ושמרו');
+      }
+      if (confirm(`לייבא ${list.length} אנשי קשר?`)) importContacts(list);
+    }).catch(() => toast('לא הצלחתי לקרוא את הקובץ'));
+  }
   if (e.target.id === 'q-contact' && sheetState) {
     sheetState.manual.contact = true; sheetState.contactId = e.target.value || null;
     $('#q-csug').textContent = '';
@@ -1723,7 +1749,7 @@ document.addEventListener('click', e => {
       const tr = $('#c-treat').value.trim();
       if ($('#c-contact')) t.contactId = $('#c-contact').value || null;
       if (s.photos && s.photos.length) { t.closePhotos = (t.closePhotos || []).concat(s.photos); s.saved = true; }
-      const newInv = !t.inv && !!t.contactId;
+      const newInv = false; // מעקב חשבוניות הוסר
       if (newInv) { t.inv = { st: 'wait', since: Date.now(), photos: [] }; addLog(t, '🧾 ממתינה לחשבונית'); }
       t.treatment = tr; t.status = 'closed'; t.closedAt = Date.now(); addLog(t, 'נסגר' + (tr ? ': ' + tr : ''));
       save(); closeSheet(); render(); return toast(newInv ? 'נסגר ✓ · החשבונית נכנסה למעקב 🧾' : 'נסגר ✓');
