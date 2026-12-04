@@ -501,3 +501,24 @@ body:not([data-view=home]) .rest-sw .seg-b { padding: 7px 4px; }
 .vcf-in { position: absolute; inset: 0; opacity: 0; font-size: 0; }
 
 .qrow { grid-template-columns: repeat(3, 1fr); }
+
+/* כרטיסים שקטים יותר */
+.card { padding: 12px 14px; }
+.card .meta { gap: 6px; align-items: center; }
+.card .meta .when { color: var(--muted); font-size: 12px; }
+.card .meta:empty { display: none; }
+.act.act-more { background: var(--chip); color: var(--text); font-weight: 600; padding: 9px 12px; }
+
+/* חלון קופץ: לטיפול / סגירה */
+.qs-head { display: flex; align-items: center; gap: 12px; margin: 6px 0 16px; padding-inline-end: 40px; }
+.qs-head b { display: block; font-size: 18px; font-weight: 800; line-height: 1.3; }
+.qs-head small { color: var(--muted); font-size: 14px; }
+.qs-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qs-b { border-radius: 18px; padding: 18px 8px; font-size: 16px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; }
+.qs-b span { font-size: 26px; line-height: 1; }
+.qs-b.prog { background: var(--accent); }
+.qs-b.done { background: var(--ok); }
+.qs-b.back { background: var(--chip); color: var(--text); }
+.qs-open { margin-top: 10px; }
+
+.qrow { grid-template-columns: repeat(4, 1fr); }

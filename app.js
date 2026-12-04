@@ -425,10 +425,10 @@ function cardHtml(it) {
       <button class="act" data-done-r="${it.id}">בוצע ✓</button></div>`;
   }
   const t = it;
-  let act = '';
-  if (t.status === 'open') act = `<button class="act" data-start="${t.id}">לטיפול</button>`;
-  else if (t.status === 'progress') act = `<button class="act" data-close="${t.id}">סגור</button>`;
+  const act = t.status !== 'closed' ? `<button class="act act-more" data-quick="${t.id}" aria-label="עדכון סטטוס">עדכון</button>` : '';
   const when = t.status === 'closed' ? `נסגר ${ago(t.closedAt)}` : ago(t.createdAt);
+  const ds = dueState(t);
+  const live = t.status !== 'closed';
   const progInOpen = ui.tab === 'open' && t.status === 'progress';
   return `<div class="card ${progInOpen ? 'is-prog' : ''}" data-open="${t.id}">
     ${(t.photos || []).length
@@ -437,14 +437,10 @@ function cardHtml(it) {
     <div class="body"><div class="t">${esc(t.title)}</div>
       <div class="meta">${ui.dept === 'all' && ui.tab === 'closed' && t.dept ? `<span class="tag">${esc(t.dept)}</span>` : ''}
         ${progInOpen ? '<span class="tag st-prog">◐ בטיפול</span>' : ''}${prioTag(t)}
-        ${t.repeats ? `<span class="tag rep">↻ חוזרת ×${t.repeats + 1}</span>` : ''}
-        ${(t.photos || []).length + (t.closePhotos || []).length ? `<span class="tag">📷 ${(t.photos || []).length + (t.closePhotos || []).length}</span>` : ''}
-        ${t.contactId && contactName(t.contactId) ? `<span class="tag ${t.visitAt && t.status !== 'closed' ? 'visit' : ''}">👷 ${esc(contactName(t.contactId))}${t.visitAt && t.status !== 'closed' ? ` · ${whenTxt(t.visitAt)}` : ''}</span>` : ''}
-        ${(() => { const ds = dueState(t); return ds ? `<span class="tag ${ds.cls}">${ds.txt}</span>` : ''; })()}
-        ${t.bell && t.bell > Date.now() && t.status !== 'closed' ? `<span class="tag">🔔 ${whenTxt(t.bell)}</span>` : ''}
-        <span>${when}</span></div>
-      ${t.notes ? `<div class="desc">${esc(t.notes)}</div>` : ''}
-      ${t.status === 'closed' && t.treatment ? `<div class="meta">טיפול: ${esc(t.treatment)}</div>` : ''}
+        ${live && t.visitAt ? `<span class="tag visit">👷 ${whenTxt(t.visitAt)}</span>` : ''}
+        ${live && ds && ds.cls ? `<span class="tag ${ds.cls}">${ds.txt}</span>` : ''}
+        <span class="when">${when}</span></div>
+      ${t.status === 'closed' && t.treatment ? `<div class="desc">✓ ${esc(t.treatment)}</div>` : ''}
     </div>${act}</div>`;
 }
 
@@ -521,6 +517,7 @@ function homeHtml() {
       <button class="qtile" data-sheet="all"><span aria-hidden="true">🗂️</span>שתי המסעדות</button>
       <button class="qtile" data-sheet="contacts"><span aria-hidden="true">📇</span>אנשי קשר</button>
       <button class="qtile" data-sheet="stats"><span aria-hidden="true">📊</span>סיכום חודשי</button>
+      <button class="qtile" data-sheet="excel"><span aria-hidden="true">📗</span>ייצוא לאקסל</button>
     </div>
   </section>`;
 }
@@ -776,6 +773,21 @@ function taskEdit(id) {
   fillPhotos($('#sheet'));
 }
 
+/* --- חלון קופץ קטן מהכרטיס: לטיפול או סגירה --- */
+function quickStatus(id) {
+  const t = db.tasks.find(x => x.id === id); if (!t) return;
+  sheetState = { kind: 'qstatus', id };
+  const isTask = t.type === 'task';
+  openSheet(`<div class="qs-head">${(t.photos || []).length ? `<div class="ticon has-ph p${t.prio}"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || '📝'}</span></div>` : `<div class="ticon p${t.prio}">${TYPE_ICON[t.type] || '📝'}</div>`}
+      <div><b>${esc(t.title)}</b><small>${t.status === 'progress' ? '◐ בטיפול כרגע' : 'פתוחה'}</small></div></div>
+    <div class="qs-btns">
+      ${t.status === 'open' ? `<button class="qs-b prog" data-x="qs-start"><span>🛠️</span>העברה לטיפול</button>` : `<button class="qs-b back" data-x="qs-reopen"><span>↺</span>החזרה לפתוחות</button>`}
+      <button class="qs-b done" data-x="qs-close"><span>✓</span>${isTask ? 'סיום משימה' : 'סיום טיפול וסגירה'}</button>
+    </div>
+    <button class="btn full qs-open" data-x="qs-open">פתיחת ה${isTask ? 'משימה' : 'תקלה'} המלאה</button>`);
+  fillThumbs($('#sheet'));
+}
+
 /* --- 🔔 תזכורת ביומן של האייפון (קובץ יומן שנוצר בטלפון, בלי אינטרנט) --- */
 function icsEsc(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
 function icsTime(ts) { return new Date(ts).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
@@ -935,6 +947,93 @@ function routineDone(id) {
     <div class="row"><button class="btn" data-x="cancel">ביטול</button><button class="btn ok" data-x="rd-save">סמן כבוצע</button></div>`);
 }
 
+/* ---------- ייצוא לאקסל (קובץ xlsx אמיתי שנבנה בטלפון, בלי אינטרנט) ---------- */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(buf) { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files) { // files: [{name, data: Uint8Array}] – ללא דחיסה
+  const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const head = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0)]);
+    parts.push(head, name, f.data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(size), ...u32(size), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), name);
+    offset += head.length + name.length + size;
+  }
+  const cdSize = central.reduce((a, p) => a + p.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function xmlEsc(v) { return String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+function colName(i) { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function excelDate(ts) { const d = new Date(ts); return (ts - d.getTimezoneOffset() * 60000) / DAY + 25569; }
+function buildXlsx(sheetName, cols, rows) {
+  // cols: [{h, w, kind: 'text'|'date'|'num'|'wrap'}]
+  const enc = new TextEncoder();
+  const cell = (v, c, r) => {
+    const ref = colName(c) + r;
+    if (v == null || v === '') return '';
+    if (cols[c].kind === 'date') return `<c r="${ref}" s="2"><v>${excelDate(v)}</v></c>`;
+    if (cols[c].kind === 'num' && typeof v === 'number') return `<c r="${ref}"><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${cols[c].kind === 'wrap' ? ' s="3"' : ''}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  };
+  const header = `<row r="1">${cols.map((c, i) => `<c r="${colName(i)}1" t="inlineStr" s="1"><is><t>${xmlEsc(c.h)}</t></is></c>`).join('')}</row>`;
+  const body = rows.map((r, ri) => `<row r="${ri + 2}">${r.map((v, ci) => cell(v, ci, ri + 2)).join('')}</row>`).join('');
+  const last = colName(cols.length - 1) + (rows.length + 1);
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<cols>${cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.w || 14}" customWidth="1"/>`).join('')}</cols>
+<sheetData>${header}${body}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy hh:mm"/></numFmts>
+<fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F6FB2"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEsc(sheetName).slice(0, 31)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${xmlEsc(sheetName).slice(0, 31)}'!$A$1:$${colName(cols.length - 1)}$${rows.length + 1}</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', styles],
+    ['xl/worksheets/sheet1.xml', sheet],
+  ];
+  return zipStore(files.map(([name, txt]) => ({ name, data: enc.encode(txt) })));
+}
+function excelSheet() {
+  sheetState = { kind: 'excel', erest: 'all', est: 'all' };
+  openSheet(`<h2>📊 ייצוא לאקסל</h2>
+    <p class="note">נוצרת טבלה עם כל הפרטים: מסעדה, מחלקה, סטטוס, תאריכים, איש מקצוע ואיך טופל. אחרי היצירה בוחרים איפה לשמור או למי לשלוח.</p>
+    <label>מסעדה</label><div class="chips" data-xgroup="erest">${[['all', 'שתיהן'], ...RESTS.map(r => [r.id, r.name])].map(([v, n]) => `<button class="chip ${v === 'all' ? 'on' : ''}" data-xv="${v}">${esc(n)}</button>`).join('')}</div>
+    <label>אילו משימות</label><div class="chips" data-xgroup="est">${[['all', 'הכול'], ['live', 'פתוחות ובטיפול'], ['closed', 'סגורות']].map(([v, n]) => `<button class="chip ${v === 'all' ? 'on' : ''}" data-xv="${v}">${n}</button>`).join('')}</div>
+    <div class="dv-bar"><button class="btn" data-x="cancel">ביטול</button><button class="btn primary" data-x="xlsx-go">📊 יצירת קובץ אקסל</button></div>`);
+}
+async function exportExcel(restSel, stSel) {
+  const ST = { open: 'פתוחה', progress: 'בטיפול', closed: 'סגורה' };
+  let list = db.tasks.slice();
+  if (restSel !== 'all') list = list.filter(t => (t.rest || 'ramah') === restSel);
+  if (stSel === 'live') list = list.filter(t => t.status !== 'closed');
+  if (stSel === 'closed') list = list.filter(t => t.status === 'closed');
+  const ri = x => RESTS.findIndex(r => r.id === (x.rest || 'ramah'));
+  list.sort((a, b) => ri(a) - ri(b) || DEPTS.indexOf(a.dept) - DEPTS.indexOf(b.dept) || a.createdAt - b.createdAt);
+  const cols = [
+    { h: 'מסעדה', w: 10 }, { h: 'מחלקה', w: 10 }, { h: 'תקלה / משימה', w: 36, kind: 'wrap' }, { h: 'תיאור', w: 36, kind: 'wrap' },
+    { h: 'סוג', w: 14 }, { h: 'עדיפות', w: 10 }, { h: 'סטטוס', w: 10 }, { h: 'נפתח', w: 17, kind: 'date' },
+    { h: 'תאריך יעד', w: 17, kind: 'date' }, { h: 'איש מקצוע', w: 16 }, { h: 'טלפון', w: 14 }, { h: 'מועד הגעה', w: 17, kind: 'date' },
+    { h: 'נסגר', w: 17, kind: 'date' }, { h: 'איך טופל', w: 36, kind: 'wrap' }, { h: 'ימים עד סגירה', w: 12, kind: 'num' }, { h: 'תקלה חוזרת', w: 11, kind: 'num' },
+  ];
+  const rows = list.map(t => {
+    const c = db.contacts.find(x => x.id === t.contactId);
+    const days = t.status === 'closed' && t.closedAt ? Math.round((t.closedAt - t.createdAt) / DAY * 10) / 10 : null;
+    return [restName(t.rest), t.dept || '', t.title, t.notes || '', typeName(t.type), prioName(t.prio), ST[t.status] || '', t.createdAt,
+      t.due || null, c ? c.name : '', c ? c.phone || '' : '', t.visitAt || null, t.closedAt || null, t.treatment || '', days, t.repeats ? t.repeats + 1 : null];
+  });
+  const blob = buildXlsx('משימות', cols, rows);
+  const name = `משימות-${toInputDate(Date.now())}.xlsx`;
+  await shareFile(blob, name, blob.type);
+  return rows.length;
+}
+
 /* --- הגדרות וגיבוי --- */
 function fetchDataUrl(u) { // המרת data: URL לקובץ בלי רשת
   const [h, b64] = u.split(','); const mime = (h.match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
@@ -947,6 +1046,10 @@ function settings() {
   const n = db.tasks.length, c = db.tasks.filter(t => t.status === 'closed').length;
   openSheet(`<h2>הגדרות וגיבוי</h2>
     <div class="kv">סה״כ ${n} משימות (${c} סגורות) · ${db.routine.length} טיפולים שוטפים · ${db.contacts.length} אנשי קשר</div>
+    <div class="set-sec"><label>📊 טבלת אקסל</label>
+      <p class="note">ייצוא של כל המשימות לקובץ אקסל, לשליחה או להדפסה.</p>
+      <div class="row"><button class="btn primary" data-x="xlsx">ייצוא לאקסל</button></div>
+    </div>
     <div class="set-sec"><label>גיבוי</label>
       <p class="note">הנתונים שמורים רק בטלפון הזה. כדאי לייצא גיבוי פעם בשבוע ולשמור אותו ב"קבצים" (אפשר לבחור "On My iPhone"). הגיבוי כולל גם את התמונות.</p>
       <div class="row"><button class="btn primary" data-x="export">ייצוא גיבוי</button><button class="btn" data-x="import">שחזור מגיבוי</button></div>
@@ -1663,16 +1766,21 @@ document.addEventListener('click', e => {
     ui.tab = to; window.scrollTo(0, 0); return render();
   }
   if (el.dataset.status) { ui.tab = el.dataset.status; ui.q = ''; $('#search').value = ''; window.scrollTo(0, 0); return render(); }
+  if (el.dataset.xv && sheetState && sheetState.kind === 'excel') {
+    const g = el.parentNode.dataset.xgroup; sheetState[g] = el.dataset.xv;
+    el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el)); return;
+  }
   if (el.dataset.bellq) {
     const i = $('#bell-dt'); if (i) i.value = toInputDT(Number(el.dataset.bellq));
     el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el)); return;
   }
   if (el.dataset.gotodept) { ui.tab = 'open'; ui.dept = el.dataset.gotodept; window.scrollTo(0, 0); return render(); }
-  if (el.dataset.sheet) { const f = { inv: invoicesSheet, all: overviewSheet, contacts: contactsSheet, stats: () => statsSheet(0) }[el.dataset.sheet]; return f && f(); }
+  if (el.dataset.sheet) { const f = { inv: invoicesSheet, all: overviewSheet, contacts: contactsSheet, stats: () => statsSheet(0), excel: excelSheet }[el.dataset.sheet]; return f && f(); }
   if (el.dataset.rest && el.closest('#rest-sw')) { setRest(el.dataset.rest); window.scrollTo(0, 0); return render(); }
   if (el.dataset.dept) { ui.dept = el.dataset.dept; return render(); }
 
   // פעולות מהירות על כרטיס
+  if (el.dataset.quick) { e.stopPropagation(); return quickStatus(el.dataset.quick); }
   if (el.dataset.start) { e.stopPropagation(); const t = db.tasks.find(x => x.id === el.dataset.start); setStatus(t, 'progress'); save(); render(); return toast('הועבר לטיפול'); }
   if (el.dataset.close) { e.stopPropagation(); return closeFlow(el.dataset.close); }
   if (el.dataset.doneR) { e.stopPropagation(); return routineDone(el.dataset.doneR); }
@@ -1724,6 +1832,10 @@ document.addEventListener('click', e => {
     case 'd-clear-visit': $('#d-visit').value = ''; return;
     case 'd-save': detailCollect(t); save(); render(); taskDetail(t.id); return toast('נשמר');
     case 'd-edit': return taskEdit(t.id);
+    case 'qs-start': setStatus(t, 'progress'); save(); closeSheet(); render(); return toast('הועבר לטיפול');
+    case 'qs-reopen': setStatus(t, 'open'); save(); closeSheet(); render(); return toast('הוחזר לפתוחות');
+    case 'qs-close': return closeFlow(t.id);
+    case 'qs-open': return taskDetail(t.id);
     case 'd-bell': return bellSheet(t.id);
     case 'bell-go': {
       const ts = parseDT($('#bell-dt').value);
@@ -1770,6 +1882,12 @@ document.addEventListener('click', e => {
       save(); closeSheet(); render(); return toast('סומן כבוצע ✓');
     }
     case 'export': return doExport();
+    case 'xlsx': return excelSheet();
+    case 'xlsx-go': {
+      const st = sheetState;
+      exportExcel(st.erest, st.est).then(n => toast(n ? `נוצר קובץ עם ${n} משימות` : 'אין משימות לייצוא')).catch(() => toast('לא הצלחתי ליצור את הקובץ'));
+      return;
+    }
     case 'import': return $('#imp-file').click();
     case 'wipe':
       if (confirm('למחוק את כל הנתונים לצמיתות? מומלץ לייצא גיבוי לפני.') && confirm('בטוח? אין דרך לשחזר בלי גיבוי.')) {
