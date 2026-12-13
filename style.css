@@ -644,3 +644,26 @@ main { padding: 12px 14px; }
 .pl-ic .i { width: 19px; height: 19px; }
 .pl-ic { color: var(--accent); }
 .dv-ic { color: var(--accent); } .dv-ic .i { width: 18px; height: 18px; }
+
+/* כפתור תפריט ברור */
+.menu-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 12px; background: var(--card);
+  box-shadow: 0 1px 0 var(--line); font-size: 15px; font-weight: 700; color: var(--text); }
+.menu-btn .i { width: 20px; height: 20px; }
+
+/* מחלקות במסך הבית – כרטיסים ברורים */
+.dgrid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dcard { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 14px 12px; border-radius: 16px;
+  background: var(--card); text-align: right; box-shadow: 0 1px 0 var(--line), 0 6px 14px -12px rgba(16,24,40,.35); min-height: 74px; }
+.dc-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.dc-ic .i { width: 21px; height: 21px; }
+.dc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dc-txt b { font-size: 16px; font-weight: 800; }
+.dc-txt small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-n { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.5px; color: var(--text); }
+.dc-ok { width: 20px; height: 20px; color: var(--ok); }
+.dcard.zero { box-shadow: 0 1px 0 var(--line); }
+.dcard.zero .dc-ic { background: var(--chip); color: var(--muted); }
+.dcard.zero .dc-txt b { color: var(--muted); }
+.dcard.hot { box-shadow: inset 0 0 0 1.5px var(--p1), 0 6px 14px -12px rgba(229,72,77,.5); }
+.dcard.hot .dc-ic { background: color-mix(in srgb, var(--p1) 12%, var(--card)); color: var(--p1); }
+.dcard.hot .dc-txt small { color: var(--p1); font-weight: 700; }

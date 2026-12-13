@@ -35,12 +35,21 @@ const ICON_PATHS = {
   phone: '<path d="M21.5 16.6v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.6 3.9a2 2 0 0 1 2-2.2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.5 9.6a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
   chevron: '<path d="m15 18-6-6 6-6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  d_floor: '<path d="M7 2.5v19M4.5 2.5V8a2.5 2.5 0 0 0 5 0V2.5"/><path d="M17.5 21.5v-19c-2.2 1-3.5 3.6-3.5 6.5s1.3 4.5 3.5 4.5"/>',
+  d_kitchen: '<path d="M6.5 14a4 4 0 0 1-.6-7.9A5 5 0 0 1 12 3a5 5 0 0 1 6.1 3.1A4 4 0 0 1 17.5 14"/><path d="M6.5 13v7.5h11V13M6.5 17h11"/>',
+  d_bar: '<path d="M7.5 3h9l-.6 5.5a3.9 3.9 0 0 1-7.8 0z"/><path d="M12 12.5V21M8.5 21h7"/>',
+  d_prep: '<path d="M3 21 14 10"/><path d="M13 5.5 18.5 11 14 15.5l-5.5-5.5z"/><path d="m18.5 11 2-2a2.8 2.8 0 0 0-4-4l-2 2"/>',
+  d_butcher: '<path d="M15 3.5a5.5 5.5 0 0 1 0 11 5.4 5.4 0 0 1-3-.9l-4.6 4.6.4 2.3-2.4.5-.5 2.4-1.9-1.9-1.9-1.9 2.4-.5.5-2.4 2.3.4 4.6-4.6a5.4 5.4 0 0 1-.9-3A5.5 5.5 0 0 1 15 3.5z"/>',
+  d_office: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 13h18"/>',
+  d_general: '<path d="m21 7.5-9-4.5-9 4.5v9l9 4.5 9-4.5z"/><path d="m3 7.5 9 4.5 9-4.5M12 12v9"/>',
 };
 function ic(name, cls) {
   return `<svg class="i ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 }
 const TYPE_ICON = { equip: ic('wrench'), plumb: ic('drop'), elec: ic('bolt'), build: ic('hammer'), it: ic('monitor'), task: ic('check') };
-const DEPT_ICON = {}; // הוסר – מחלקות מוצגות בשם בלבד
+const DEPT_ICON = {}; // אימוג'י הוסרו
+const DEPT_SVG = { 'פלור': 'd_floor', 'מטבח': 'd_kitchen', 'בר': 'd_bar', 'הכנות': 'd_prep', 'קצביה': 'd_butcher', 'משרד': 'd_office', 'כללי': 'd_general' };
 function deptsOf(rest) { return (RESTS.find(r => r.id === rest) || RESTS[0]).depts; }
 function restName(id) { return (RESTS.find(r => r.id === id) || RESTS[0]).name; }
 const DEFAULT_DEPT = 'כללי'; // לאן הולך כל מה שלא זוהתה לו מחלקה
@@ -506,8 +515,14 @@ function homeHtml() {
 
   const chips = deptsOf(ui.rest).map(d => {
     const mine = live.filter(t => t.dept === d);
-    const hot = mine.some(t => t.prio === 1);
-    return `<button class="dchip ${mine.length ? '' : 'zero'}" data-gotodept="${esc(d)}"><span>${esc(d)}</span><b>${mine.length || '–'}</b>${hot ? '<i class="hot-dot" aria-label="יש דחופה"></i>' : ''}</button>`;
+    const hot = mine.filter(t => t.prio === 1).length;
+    const prog = mine.filter(t => t.status === 'progress').length;
+    const sub = !mine.length ? 'הכול טופל' : hot ? (hot === 1 ? 'דחופה אחת' : `${hot} דחופות`) : prog ? `${prog} בטיפול` : (mine.length === 1 ? 'משימה פתוחה' : 'משימות פתוחות');
+    return `<button class="dcard ${mine.length ? '' : 'zero'} ${hot ? 'hot' : ''}" data-gotodept="${esc(d)}">
+      <span class="dc-ic">${ic(DEPT_SVG[d] || 'd_general')}</span>
+      <span class="dc-txt"><b>${esc(d)}</b><small>${sub}</small></span>
+      <span class="dc-n">${mine.length || ic('check', 'dc-ok')}</span>
+    </button>`;
   }).join('');
 
   // היום: ביקורי אנשי מקצוע, יעדים וטיפול שוטף
@@ -538,7 +553,7 @@ function homeHtml() {
     </div>` : `<p class="calm">אין משימות דחופות או באיחור.</p>`}
 
     <h2 class="hm-h">מחלקות</h2>
-    <div class="dchips">${chips}</div>
+    <div class="dgrid2">${chips}</div>
   </section>`;
 }
 
