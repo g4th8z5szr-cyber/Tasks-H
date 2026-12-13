@@ -14,8 +14,33 @@ const DEPTS = RESTS[0].depts.slice(); // כל המחלקות (לאנשי קשר)
 const REST_KW = { lili: ['לילי', 'לילינבלום'], ramah: ['רמהח', 'רמה״ח', 'רמה"ח'] };
 // לוגו קטן לכל מסעדה (מוטמע בקוד, בלי קבצים נוספים)
 const REST_LOGO = { ramah: 'data:image/png;base64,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', lili: 'data:image/png;base64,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' };
-const TYPE_ICON = { equip: '🔧', plumb: '🚰', elec: '⚡', build: '🧱', it: '💻', task: '📝' };
-const DEPT_ICON = { 'פלור': '🍽️', 'מטבח': '🍳', 'בר': '🍸', 'הכנות': '🔪', 'קצביה': '🥩', 'משרד': '💼', 'כללי': '📦' };
+/* ---------- סט אייקונים אחיד (קו דק) ---------- */
+const ICON_PATHS = {
+  home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
+  list: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
+  calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5a2.1 2.1 0 0 0 3 3l5.8-5.8a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.5-.5-.5-2.5z"/>',
+  drop: '<path d="M12 2.8 6.4 8.4a7.9 7.9 0 1 0 11.2 0z"/>',
+  bolt: '<path d="M13 2 4 14h7.5L11 22l9-12h-7.5z"/>',
+  hammer: '<path d="m13 7 4-4 4 4-4 4"/><path d="M15 9 4.5 19.5a2.1 2.1 0 0 1-3-3L12 6"/>',
+  monitor: '<rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M8 21h8M12 16.5V21"/>',
+  check: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',
+  more: '<circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
+  users: '<path d="M16 21v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V21"/><circle cx="9" cy="7.5" r="3.8"/><path d="M22 21v-1.5a4 4 0 0 0-3-3.9M16 3.6a4 4 0 0 1 0 7.8"/>',
+  chart: '<path d="M3.5 3.5v17h17"/><path d="M8 16v-4M12.5 16V8M17 16v-6"/>',
+  table: '<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M3.5 9.5h17M3.5 15h17M9.5 3.5v17"/>',
+  layers: '<path d="m12 3 9 4.5-9 4.5-9-4.5z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 16.5 9 4.5 9-4.5"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1.5 14h5M9.5 8h5M17.5 16h5"/>',
+  phone: '<path d="M21.5 16.6v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 1.6 3.9a2 2 0 0 1 2-2.2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L7.5 9.6a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2z"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/>',
+  chevron: '<path d="m15 18-6-6 6-6"/>',
+};
+function ic(name, cls) {
+  return `<svg class="i ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+}
+const TYPE_ICON = { equip: ic('wrench'), plumb: ic('drop'), elec: ic('bolt'), build: ic('hammer'), it: ic('monitor'), task: ic('check') };
+const DEPT_ICON = {}; // הוסר – מחלקות מוצגות בשם בלבד
 function deptsOf(rest) { return (RESTS.find(r => r.id === rest) || RESTS[0]).depts; }
 function restName(id) { return (RESTS.find(r => r.id === id) || RESTS[0]).name; }
 const DEFAULT_DEPT = 'כללי'; // לאן הולך כל מה שלא זוהתה לו מחלקה
@@ -256,7 +281,7 @@ function typeName(id) { const t = TYPES.find(x => x.id === id); return t ? t.nam
 // צבע לפי כמות: ירוק 1–2, כתום 3–5, אדום 6+
 const LOAD_MID = 3, LOAD_HIGH = 6;
 function loadCls(n) { return n >= LOAD_HIGH ? 'ld-high' : n >= LOAD_MID ? 'ld-mid' : 'ld-low'; }
-function prioTag(t) { return t.status !== 'closed' && t.prio <= 2 ? `<span class="tag ptag p${t.prio}">${t.prio === 1 ? '🔥 דחופה' : 'גבוהה'}</span>` : ''; }
+function prioTag(t) { return t.status !== 'closed' && t.prio <= 2 ? `<span class="tag ptag p${t.prio}">${t.prio === 1 ? 'דחופה' : 'גבוהה'}</span>` : ''; }
 function prioName(v) { const p = PRIOS.find(x => x.v === v); return p ? p.name : ''; }
 let toastT;
 function toast(msg) {
@@ -306,8 +331,10 @@ function render() {
   const isTasks = TASK_TABS.includes(ui.tab);
   if (isTasks) ui.lastTask = ui.tab;
   document.body.dataset.view = ui.tab === 'home' ? 'home' : isTasks ? 'tasks' : ui.tab;
-  $('#title').textContent = ui.tab === 'home' ? greeting() : isTasks ? 'משימות' : TITLES[ui.tab];
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab || (b.dataset.tab === 'tasks' && isTasks)));
+  $('#title').textContent = ui.tab === 'home' ? greeting() : isTasks ? 'משימות' : (ui.tab === 'plan' || ui.tab === 'cal') ? 'לוח זמנים' : TITLES[ui.tab];
+  const isSched = ui.tab === 'plan' || ui.tab === 'cal';
+  if (isSched) ui.lastSched = ui.tab;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === ui.tab || (b.dataset.tab === 'tasks' && isTasks) || (b.dataset.tab === 'plan' && isSched)));
   { const ss = $('#status-sw'); if (ss) {
     ss.classList.toggle('hidden', !isTasks);
     const cnt = st => db.tasks.filter(t => inRest(t) && t.status === st).length;
@@ -335,7 +362,7 @@ function render() {
   const counts = {}, hot = {};
   for (const it of items) { const k = it.dept || '—'; counts[k] = (counts[k] || 0) + 1; if (it.prio === 1 && it.status && it.status !== 'closed') hot[k] = true; }
   const colored = ui.tab === 'open' || ui.tab === 'progress';
-  const num = (n, k) => colored ? `<span class="n ld ${loadCls(n)}">${n}</span>${hot[k] ? '<span class="fire">🔥</span>' : ''}` : `<span class="n">${n}</span>`;
+  const num = (n, k) => `<span class="n">${n}</span>${colored && hot[k] ? '<i class="hot-dot in-chip" aria-label="יש דחופה"></i>' : ''}`;
   let chips = `<button class="chip ${ui.dept === 'all' ? 'on' : ''}" data-dept="all">הכול <span class="n">${items.length}</span></button>`;
   for (const d of deptList) chips += `<button class="chip ${ui.dept === d ? 'on' : ''}" data-dept="${esc(d)}">${esc(d)}${counts[d] ? ` ${num(counts[d], d)}` : ''}</button>`;
   $('#depts').innerHTML = chips;
@@ -353,8 +380,8 @@ function render() {
   $('#b-routine').textContent = db.routine.filter(r => inRest(r) && routineState(r).days <= 0).length || '';
 
   if (ui.tab === 'home') { $('#main').innerHTML = homeHtml(); fillThumbs($('#main')); return; }
-  if (ui.tab === 'plan') { $('#main').innerHTML = planHtml(); document.querySelectorAll('#main [data-w]').forEach(i => { i.style.width = i.dataset.w + '%'; }); return; }
-  if (ui.tab === 'cal') { $('#main').innerHTML = calendarHtml(); return; }
+  if (ui.tab === 'plan') { $('#main').innerHTML = schedSwitch() + planHtml(); document.querySelectorAll('#main [data-w]').forEach(i => { i.style.width = i.dataset.w + '%'; }); return; }
+  if (ui.tab === 'cal') { $('#main').innerHTML = schedSwitch() + calendarHtml(); return; }
   if (ui.tab === 'contacts') { $('#main').innerHTML = contactsView(); return; }
   const list = currentItems(true);
   let html = '';
@@ -365,7 +392,7 @@ function render() {
     for (const d of [...deptList, '—']) {
       if (!groups[d]) continue;
       const gHot = colored && groups[d].some(t => t.prio === 1);
-      html += `<div class="group-h"><span>${d === '—' ? 'ללא מחלקה' : esc(d)}${gHot ? ' 🔥' : ''}</span>${colored ? `<span class="ld ${loadCls(groups[d].length)}">${groups[d].length}</span>` : `<span>${groups[d].length}</span>`}</div>`;
+      html += `<div class="group-h"><span>${d === '—' ? 'ללא מחלקה' : esc(d)}${gHot ? ' <i class="hot-dot inline" aria-label="יש דחופה"></i>' : ''}</span><span class="gh-n">${groups[d].length}</span></div>`;
       html += groups[d].map(cardHtml).join('');
     }
   } else html += list.map(cardHtml).join('');
@@ -434,12 +461,12 @@ function cardHtml(it) {
   const progInOpen = ui.tab === 'open' && t.status === 'progress';
   return `<div class="card ${progInOpen ? 'is-prog' : ''}" data-open="${t.id}">
     ${(t.photos || []).length
-      ? `<div class="ticon has-ph p${t.prio}" aria-hidden="true"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || '📝'}</span></div>`
-      : `<div class="ticon p${t.prio}" aria-hidden="true">${TYPE_ICON[t.type] || '📝'}</div>`}
+      ? `<div class="ticon has-ph p${t.prio}" aria-hidden="true"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || TYPE_ICON.task}</span></div>`
+      : `<div class="ticon p${t.prio}" aria-hidden="true">${TYPE_ICON[t.type] || TYPE_ICON.task}</div>`}
     <div class="body"><div class="t">${esc(t.title)}</div>
       <div class="meta">${ui.dept === 'all' && ui.tab === 'closed' && t.dept ? `<span class="tag">${esc(t.dept)}</span>` : ''}
         ${progInOpen ? '<span class="tag st-prog">◐ בטיפול</span>' : ''}${prioTag(t)}
-        ${live && t.visitAt ? `<span class="tag visit">👷 ${whenTxt(t.visitAt)}</span>` : ''}
+        ${live && t.visitAt ? `<span class="tag visit">${ic('user')} ${whenTxt(t.visitAt)}</span>` : ''}
         ${live && ds && ds.cls ? `<span class="tag ${ds.cls}">${ds.txt}</span>` : ''}
         <span class="when">${when}</span></div>
       ${t.status === 'closed' && t.treatment ? `<div class="desc">✓ ${esc(t.treatment)}</div>` : ''}
@@ -472,58 +499,60 @@ function homeHtml() {
 
   const tickets = rail.map(t => `
     <button class="ticket" data-open="${t.id}">
-      <span class="tk-top"><span class="tk-flag ${t.prio === 1 ? 'hot' : 'late'}">${t.prio === 1 ? '🔥 דחופה' : '⏰ באיחור'}</span><span class="tk-dept">${DEPT_ICON[t.dept] || ''} ${esc(t.dept || '')}</span></span>
+      <span class="tk-top"><span class="tk-flag ${t.prio === 1 ? 'hot' : 'late'}">${t.prio === 1 ? 'דחופה' : 'באיחור'}</span><span class="tk-dept">${esc(t.dept || '')}</span></span>
       <span class="tk-title">${esc(t.title)}</span>
-      <span class="tk-foot"><span>${t.status === 'progress' ? '◐ בטיפול' : ageTxt(t.createdAt)}</span><span aria-hidden="true">${TYPE_ICON[t.type] || '📝'}</span></span>
+      <span class="tk-foot"><span>${t.status === 'progress' ? '◐ בטיפול' : ageTxt(t.createdAt)}</span><span aria-hidden="true">${TYPE_ICON[t.type] || TYPE_ICON.task}</span></span>
     </button>`).join('');
 
-  const tiles = deptsOf(ui.rest).map(d => {
+  const chips = deptsOf(ui.rest).map(d => {
     const mine = live.filter(t => t.dept === d);
     const hot = mine.some(t => t.prio === 1);
-    return `<button class="dtile ${mine.length ? loadCls(mine.length) : 'empty'}" data-gotodept="${esc(d)}">
-      <span class="dt-ic" aria-hidden="true">${DEPT_ICON[d] || '📦'}</span>
-      <span class="dt-name">${esc(d)}</span>
-      <span class="dt-n">${mine.length || '✓'}${hot ? '<span class="dt-fire">🔥</span>' : ''}</span>
-    </button>`;
+    return `<button class="dchip ${mine.length ? '' : 'zero'}" data-gotodept="${esc(d)}"><span>${esc(d)}</span><b>${mine.length || '–'}</b>${hot ? '<i class="hot-dot" aria-label="יש דחופה"></i>' : ''}</button>`;
   }).join('');
 
   // היום: ביקורי אנשי מקצוע, יעדים וטיפול שוטף
   const todayRows = [];
   for (const t of live) {
-    if (t.visitAt && startOfDay(t.visitAt) === today) todayRows.push({ s: t.visitAt, ic: '👷', txt: `${contactName(t.contactId) || 'איש מקצוע'} מגיע ב־${fmtTime.format(t.visitAt)}`, sub: t.title, attr: `data-open="${t.id}"` });
-    if (t.due && startOfDay(t.due) === today) todayRows.push({ s: today + 1, ic: '📅', txt: t.title, sub: 'יעד להיום', attr: `data-open="${t.id}"` });
+    if (t.visitAt && startOfDay(t.visitAt) === today) todayRows.push({ s: t.visitAt, ic: ic('user'), txt: `${contactName(t.contactId) || 'איש מקצוע'} מגיע ב־${fmtTime.format(t.visitAt)}`, sub: t.title, attr: `data-open="${t.id}"` });
+    if (t.due && startOfDay(t.due) === today) todayRows.push({ s: today + 1, ic: ic('calendar'), txt: t.title, sub: 'יעד להיום', attr: `data-open="${t.id}"` });
   }
   for (const r of db.routine.filter(inRest)) {
     const st = routineState(r);
-    if (st.days <= 0) todayRows.push({ s: today + 2, ic: '↻', txt: r.title, sub: st.txt, attr: `data-open-r="${r.id}"`, late: st.days < 0 });
+    if (st.days <= 0) todayRows.push({ s: today + 2, ic: ic('repeat'), txt: r.title, sub: st.txt, attr: `data-open-r="${r.id}"`, late: st.days < 0 });
   }
   todayRows.sort((a, b) => a.s - b.s);
 
+  const plan = todayPlanHtml();
   return `<section class="home">
     <p class="hm-date">${dateLine}</p>
     <p class="hm-sum">${summary}</p>
 
-    <div class="rail-wrap">
-      <div class="rail-head"><h2>על הפס</h2><span>${rail.length ? (rail.length === 1 ? 'דבר אחד בוער' : `${rail.length} דברים בוערים`) : ''}</span></div>
-      <div class="rail-bar" aria-hidden="true"></div>
-      ${rail.length ? `<div class="rail ${railAnimated ? '' : 'anim'}">${tickets}</div>` : `<div class="rail-empty">אין כלום על הפס. אין משימות דחופות או באיחור.</div>`}
-    </div>
-
-    ${todayPlanHtml()}
-
-    <h2 class="hm-h">מחלקות</h2>
-    <div class="dgrid">${tiles}</div>
-
-    ${todayRows.length ? `<h2 class="hm-h">היום</h2><div class="today">${todayRows.slice(0, 8).map(x => `
+    ${plan}
+    ${!plan.includes('pl-today') && todayRows.length ? `<h2 class="hm-h">היום</h2><div class="today">${todayRows.slice(0, 8).map(x => `
       <button class="trow ${x.late ? 'late' : ''}" ${x.attr}><span class="tr-ic" aria-hidden="true">${x.ic}</span><span class="tr-body"><b>${esc(x.txt)}</b><small>${esc(x.sub)}</small></span></button>`).join('')}</div>` : ''}
 
-    <div class="qrow">
-      <button class="qtile" data-sheet="all"><span aria-hidden="true">🗂️</span>שתי המסעדות</button>
-      <button class="qtile" data-sheet="contacts"><span aria-hidden="true">📇</span>אנשי קשר</button>
-      <button class="qtile" data-sheet="stats"><span aria-hidden="true">📊</span>סיכום חודשי</button>
-      <button class="qtile" data-sheet="excel"><span aria-hidden="true">📗</span>ייצוא לאקסל</button>
-    </div>
+    ${rail.length ? `<div class="rail-wrap">
+      <div class="rail-head"><h2>דחוף</h2><span>${rail.length === 1 ? 'דבר אחד' : `${rail.length} דברים`}</span></div>
+      <div class="rail-bar" aria-hidden="true"></div>
+      <div class="rail ${railAnimated ? '' : 'anim'}">${tickets}</div>
+    </div>` : `<p class="calm">אין משימות דחופות או באיחור.</p>`}
+
+    <h2 class="hm-h">מחלקות</h2>
+    <div class="dchips">${chips}</div>
   </section>`;
+}
+
+/* ---------- תפריט "עוד" ---------- */
+function moreSheet() {
+  sheetState = { kind: 'more' };
+  const row = (sheet, icon, t, sub) => `<button class="more-row" data-sheet="${sheet}"><span class="mr-ic">${ic(icon)}</span><span class="mr-t"><b>${t}</b><small>${sub}</small></span>${ic('chevron', 'mr-ch')}</button>`;
+  openSheet(`<h2>עוד</h2><div class="more-list">
+    ${row('all', 'layers', 'שתי המסעדות', 'כל מה שפתוח ברמה״ח ובלילי יחד')}
+    ${row('contacts', 'users', 'טכנאים וספקים', 'ספר הטלפונים של אנשי המקצוע')}
+    ${row('stats', 'chart', 'סיכום חודשי', 'כמה נפתח, נסגר ומה חוזר')}
+    ${row('excel', 'table', 'ייצוא לאקסל', 'טבלה של כל המשימות')}
+    ${row('settings', 'sliders', 'הגדרות וגיבוי', 'גיבוי, שחזור ופרטיות')}
+  </div>`);
 }
 
 /* ---------- גיליונות (חלונות קופצים) ---------- */
@@ -603,7 +632,7 @@ function calendarHtml() {
   const heb = fmtHebDate ? ' · ' + fmtHebDate.format(ui.calDay) : '';
   const rows = dayList.map(e => {
     const it = e.item;
- const label = e.kind === 'visit' ? `<span class="tag visit">👷 ${esc(contactName(it.contactId) || 'איש מקצוע')} · ${fmtTime.format(e.ts)}</span>`
+ const label = e.kind === 'visit' ? `<span class="tag visit">${ic('user')} ${esc(contactName(it.contactId) || 'איש מקצוע')} · ${fmtTime.format(e.ts)}</span>`
       : e.kind === 'due' ? (e.over ? '<span class="tag over">⚠ יעד עבר</span>' : '<span class="tag">📅 יעד</span>')
 
       : `<span class="tag ${e.over ? 'over' : ''}">↻ שוטף${e.over ? ' – לביצוע' : ''}</span>`;
@@ -787,7 +816,7 @@ function quickStatus(id) {
   const t = db.tasks.find(x => x.id === id); if (!t) return;
   sheetState = { kind: 'qstatus', id };
   const isTask = t.type === 'task';
-  openSheet(`<div class="qs-head">${(t.photos || []).length ? `<div class="ticon has-ph p${t.prio}"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || '📝'}</span></div>` : `<div class="ticon p${t.prio}">${TYPE_ICON[t.type] || '📝'}</div>`}
+  openSheet(`<div class="qs-head">${(t.photos || []).length ? `<div class="ticon has-ph p${t.prio}"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || TYPE_ICON.task}</span></div>` : `<div class="ticon p${t.prio}">${TYPE_ICON[t.type] || TYPE_ICON.task}</div>`}
       <div><b>${esc(t.title)}</b><small>${t.status === 'progress' ? '◐ בטיפול כרגע' : 'פתוחה'}</small></div></div>
     <div class="qs-btns">
       ${t.status === 'open' ? `<button class="qs-b prog" data-x="qs-start"><span>🛠️</span>העברה לטיפול</button>` : `<button class="qs-b back" data-x="qs-reopen"><span>↺</span>החזרה לפתוחות</button>`}
@@ -863,8 +892,8 @@ function taskDetail(id) {
     : `<button class="btn" data-x="reopen">↺ פתיחה מחדש</button>`;
   const row = (ic, main, sub, extra, attr) => `<div class="dv-row" ${attr || ''}><span class="dv-ic" aria-hidden="true">${ic}</span><span class="dv-txt"><b>${main}</b>${sub ? `<small>${sub}</small>` : ''}</span>${extra || ''}</div>`;
   const rows = [];
-  if (c) rows.push(row('👷', esc(c.name), [c.role && esc(c.role), t.visitAt && t.status !== 'closed' ? `<span class="visit-txt">מגיע ${whenTxt(t.visitAt)}</span>` : ''].filter(Boolean).join(' · '), callBtn(c, true)));
-  else if (t.status !== 'closed' && t.type !== 'task') rows.push(row('👷', 'לא שובץ איש מקצוע', '', '<button class="link-btn mt0" data-x="d-edit">שיבוץ</button>'));
+  if (c) rows.push(row(ic('user'), esc(c.name), [c.role && esc(c.role), t.visitAt && t.status !== 'closed' ? `<span class="visit-txt">מגיע ${whenTxt(t.visitAt)}</span>` : ''].filter(Boolean).join(' · '), callBtn(c, true)));
+  else if (t.status !== 'closed' && t.type !== 'task') rows.push(row(ic('user'), 'לא שובץ איש מקצוע', '', '<button class="link-btn mt0" data-x="d-edit">שיבוץ</button>'));
   if (ds) rows.push(row('📅', ds.txt.replace(/^⚠ /, ''), '', '', `class="dv-row ${ds.cls}"`));
   if (t.status !== 'closed') {
     const pk = computePlan().taskDay[t.id];
@@ -875,7 +904,7 @@ function taskDetail(id) {
   if (t.notes) rows.push(row('📝', 'תיאור', esc(t.notes)));
   openSheet(`
     <div class="dv-head">
-      ${(t.photos || []).length ? `<div class="ticon big has-ph p${t.prio}"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || '📝'}</span></div>` : `<div class="ticon big p${t.prio}" aria-hidden="true">${TYPE_ICON[t.type] || '📝'}</div>`}
+      ${(t.photos || []).length ? `<div class="ticon big has-ph p${t.prio}"><img data-thumb="${t.photos[0]}" alt=""><span>${TYPE_ICON[t.type] || TYPE_ICON.task}</span></div>` : `<div class="ticon big p${t.prio}" aria-hidden="true">${TYPE_ICON[t.type] || TYPE_ICON.task}</div>`}
       <div class="dv-hd"><h2 class="dv-title">${esc(t.title)}</h2><div class="dv-sub">${esc(restName(t.rest))} · ${DEPT_ICON[t.dept] || ''} ${esc(t.dept || '')} · ${esc(typeName(t.type))}</div></div>
     </div>
     <div class="dv-pills"><span class="tag ${ST[1]}">${ST[0]}</span>${prioTag(t) || `<span class="tag">${prioName(t.prio)}</span>`}${t.repeats ? `<span class="tag rep">↻ חוזרת ×${t.repeats + 1}</span>` : ''}<span class="dv-age">${t.status === 'closed' ? `נסגרה ${ago(t.closedAt)}` : ageTxt(t.createdAt)}</span>
@@ -1210,7 +1239,7 @@ const ROLES = ['טכנאי קירור', 'טכנאי מזגנים', 'טכנאי �
 function telHref(p) { return 'tel:' + String(p || '').replace(/[^\d+]/g, ''); }
 function contactName(id) { const c = db.contacts.find(x => x.id === id); return c ? c.name : ''; }
 function callBtn(c, small) {
-  return c && c.phone ? `<a class="call ${small ? 'small' : ''}" href="${esc(telHref(c.phone))}" aria-label="חיוג ל${esc(c.name)}">📞${small ? '' : ' חיוג'}</a>` : '';
+  return c && c.phone ? `<a class="call ${small ? 'small' : ''}" href="${esc(telHref(c.phone))}" aria-label="חיוג ל${esc(c.name)}">${ic('phone')}${small ? '' : ' חיוג'}</a>` : '';
 }
 function contactLine(id, prefix) {
   const c = db.contacts.find(x => x.id === id); if (!c) return '';
@@ -1862,12 +1891,12 @@ function computePlan() {
 function weekStart(offset) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay() + offset * 7); return d.getTime(); }
 function planItemHtml(it) {
   const x = it.t || it.r;
-  const ic = it.kind === 'visit' ? '👷' : it.kind === 'routine' ? '↻' : it.kind === 'pin' ? '📌' : (TYPE_ICON[x.type] || '📝');
+  const icn = it.kind === 'visit' ? ic('user') : it.kind === 'routine' ? ic('repeat') : it.kind === 'pin' ? ic('calendar') : (TYPE_ICON[x.type] || TYPE_ICON.task);
   const sub = [it.kind === 'visit' ? `${contactName(x.contactId) || 'איש מקצוע'} מגיע ב־${fmtTime.format(it.at)}` : '',
     it.kind === 'routine' ? 'טיפול שוטף' : '', x.dept || '', it.late ? '⚠ אחרי היעד' : '', it.over ? 'ארוך מהזמן הפנוי' : '', it.warn || ''].filter(Boolean).join(' · ');
   const attr = it.t ? `data-open="${it.t.id}"` : `data-open-r="${it.r.id}"`;
   return `<button class="pl-item ${it.t && it.t.prio === 1 ? 'hot' : ''} ${it.late || it.warn ? 'late' : ''}" ${attr}>
-    <span class="pl-ic" aria-hidden="true">${ic}</span>
+    <span class="pl-ic" aria-hidden="true">${icn}</span>
     <span class="pl-body"><b>${esc(x.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
     <span class="pl-est">${fmtMin(it.est)}</span></button>`;
 }
@@ -1902,10 +1931,13 @@ function planHtml() {
   return `<section class="plan">${head}${anyShift && total ? `<p class="pl-sum">${fmtMin(total)} משימות מתוכננות השבוע</p>` : ''}${daysHtml}${un}
     <p class="note pl-note">הסדר מומלץ: קודם דחופות, אחר כך מה שהיעד שלו קרוב, טכנאים בשעה שנקבעה, וטיפול שוטף. משימה בלי הערכת זמן נחשבת כחצי שעה. יום עבודה: עד ${fmtMin(db.planCfg.maxDay)} כולל המשמרת.</p></section>`;
 }
+function schedSwitch() {
+  return `<div class="seg sched-sw"><button class="seg-b ${ui.tab === 'plan' ? 'on' : ''}" data-tab="plan" data-sched="1">השבוע שלי</button><button class="seg-b ${ui.tab === 'cal' ? 'on' : ''}" data-tab="cal">לוח חודשי</button></div>`;
+}
 function todayPlanHtml() {
   const k = dayKey(Date.now()), e = db.shifts[k];
   const anyShift = Object.keys(db.shifts).some(x => keyTs(x) >= startOfDay(Date.now()) - 7 * DAY);
-  if (!anyShift) return `<button class="pl-cta" data-tab="plan"><span aria-hidden="true">🗓️</span><span><b>תכננו את השבוע</b><small>מכניסים משמרות, והאפליקציה מסדרת מה לעשות ומתי</small></span></button>`;
+  if (!anyShift) return `<button class="pl-cta" data-tab="plan"><span aria-hidden="true">${ic('calendar')}</span><span><b>תכננו את השבוע</b><small>מכניסים משמרות, והאפליקציה מסדרת מה לעשות ומתי</small></span></button>`;
   const P = computePlan(), d = P.days[k], lab = dayLabel(k);
   const items = d ? d.items : [];
   return `<div class="pl-today"><button class="pl-th" data-tab="plan"><b>התוכנית להיום</b><span class="pl-shift ${lab.cls}">${esc(lab.txt)}${e && isShiftOnly(e, k) ? ' · רק משמרת' : ''}</span></button>
@@ -1988,6 +2020,7 @@ document.addEventListener('click', e => {
   if (el.id === 'sheet-bg') return closeSheet();
   if (el.id === 'fab') return quickAdd();
   if (el.id === 'btnSettings') return settings();
+  if (el.id === 'btnMore') return moreSheet();
   if (el.dataset.day) { ui.calDay = Number(el.dataset.day); const d = new Date(ui.calDay); ui.calMonth = new Date(d.getFullYear(), d.getMonth(), 1).getTime(); return render(); }
   if (el.dataset.calNav !== undefined) {
     const n = Number(el.dataset.calNav), m = new Date(ui.calMonth);
@@ -1996,7 +2029,7 @@ document.addEventListener('click', e => {
     return render();
   }
   if (el.dataset.tab) {
-    const to = el.dataset.tab === 'tasks' ? ui.lastTask : el.dataset.tab;
+    const to = el.dataset.tab === 'tasks' ? ui.lastTask : el.dataset.tab === 'plan' && el.closest('.tabs') ? (ui.lastSched || 'plan') : el.dataset.tab;
     if (ui.tab !== to) { ui.q = ''; $('#search').value = ''; }
     ui.tab = to; window.scrollTo(0, 0); return render();
   }
@@ -2010,7 +2043,7 @@ document.addEventListener('click', e => {
     el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === el)); return;
   }
   if (el.dataset.gotodept) { ui.tab = 'open'; ui.dept = el.dataset.gotodept; window.scrollTo(0, 0); return render(); }
-  if (el.dataset.sheet) { const f = { inv: invoicesSheet, all: overviewSheet, contacts: contactsSheet, stats: () => statsSheet(0), excel: excelSheet }[el.dataset.sheet]; return f && f(); }
+  if (el.dataset.sheet) { const f = { inv: invoicesSheet, all: overviewSheet, contacts: contactsSheet, stats: () => statsSheet(0), excel: excelSheet, settings: settings }[el.dataset.sheet]; return f && f(); }
   if (el.dataset.rest && el.closest('#rest-sw')) { setRest(el.dataset.rest); window.scrollTo(0, 0); return render(); }
   if (el.dataset.dept) { ui.dept = el.dataset.dept; return render(); }
 

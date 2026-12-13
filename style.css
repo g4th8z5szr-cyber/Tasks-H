@@ -579,3 +579,68 @@ body:not([data-view=home]) .rest-sw .seg-b { padding: 7px 4px; }
 .sh-sum { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--accent-soft); font-weight: 600; }
 .est-chips .chip { padding: 7px 11px; }
 input[type=time].field { flex: 1; text-align: center; }
+
+/* =========================================================
+   עיצוב רגוע: אייקונים אחידים, צבע רק עם משמעות, יותר אוויר
+   ========================================================= */
+.i { width: 22px; height: 22px; display: block; flex: none; }
+.tabs .tab-ic { height: 24px; display: grid; place-items: center; }
+.tabs .tab-ic .i { width: 23px; height: 23px; }
+.tabs button { gap: 3px; padding-top: 9px; }
+.icon-btn .i { width: 24px; height: 24px; margin: auto; }
+.icon-btn { color: var(--text); }
+
+/* כרטיסים */
+main { padding: 12px 14px; }
+.card { margin-bottom: 10px; padding: 14px; }
+.ticon { background: var(--accent-soft); color: var(--accent); }
+.ticon .i { width: 22px; height: 22px; }
+.ticon.p1 { background: color-mix(in srgb, var(--p1) 12%, var(--card)); color: var(--p1); box-shadow: inset 0 0 0 1.5px var(--p1); }
+.ticon.p2 { background: color-mix(in srgb, var(--p2) 12%, var(--card)); color: var(--p2); box-shadow: inset 0 0 0 1.5px var(--p2); }
+.ticon.big .i { width: 28px; height: 28px; }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 7px; }
+.tag .i { width: 13px; height: 13px; display: inline-block; vertical-align: -2px; }
+.tag.visit { background: var(--accent-soft); color: var(--accent); }
+.visit-txt { color: var(--accent); }
+.call .i { width: 17px; height: 17px; }
+.call { gap: 6px; }
+
+/* מסך הבית */
+.home .hm-sum { font-size: 19px; }
+.hm-h { margin: 30px 2px 12px; font-size: 18px; }
+.pl-today, .pl-cta { margin-top: 20px; }
+.pl-cta .i { width: 26px; height: 26px; color: var(--accent); }
+.calm { margin: 24px 2px 0; color: var(--muted); font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.calm::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.rail-wrap { margin-top: 28px; }
+.rail-head span { color: var(--muted); font-weight: 600; }
+.tk-foot .i { width: 18px; height: 18px; color: #5d6670; }
+.dchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dchip { position: relative; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--card);
+  box-shadow: 0 1px 0 var(--line); font-size: 15px; font-weight: 600; }
+.dchip b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dchip.zero { color: var(--muted); }
+.dchip.zero b { font-weight: 600; opacity: .6; }
+.hot-dot { position: absolute; top: 6px; left: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--p1); }
+.tr-ic { color: var(--accent); background: var(--accent-soft); }
+.tr-ic .i { width: 18px; height: 18px; }
+
+/* תפריט "עוד" */
+.more-list { display: flex; flex-direction: column; background: var(--bg); border-radius: 16px; overflow: hidden; }
+.more-row { display: flex; align-items: center; gap: 14px; padding: 14px; text-align: right; border-bottom: 1px solid var(--line); }
+.more-row:last-child { border-bottom: 0; }
+.mr-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--card); color: var(--accent); display: grid; place-items: center; flex: none; }
+.mr-t { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.mr-t b { font-size: 16px; } .mr-t small { color: var(--muted); font-size: 13px; }
+.mr-ch { width: 18px; height: 18px; color: var(--muted); }
+
+/* לוח זמנים: שבוע / חודש */
+.sched-sw { margin: 2px 0 14px; }
+.sched-sw .seg-b.on { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+
+.hot-dot.in-chip { position: static; display: inline-block; width: 7px; height: 7px; }
+.hot-dot.inline { position: static; display: inline-block; vertical-align: middle; margin-inline-start: 4px; }
+.gh-n { color: var(--muted); font-weight: 600; }
+.pl-ic .i { width: 19px; height: 19px; }
+.pl-ic { color: var(--accent); }
+.dv-ic { color: var(--accent); } .dv-ic .i { width: 18px; height: 18px; }
