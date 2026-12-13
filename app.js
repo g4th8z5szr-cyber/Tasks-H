@@ -102,8 +102,9 @@ function analyzeWords(text) { return words(text).map(variants); }
 
 /* ---------- נתונים ---------- */
 let db = load();
-function blank() { return { tasks: [], routine: [], contacts: [], fridges: [], temps: [], learn: { dept: {}, type: {} }, v: 1 }; }
+function blank() { return { tasks: [], routine: [], contacts: [], fridges: [], temps: [], shifts: {}, planCfg: { maxDay: 600 }, learn: { dept: {}, type: {} }, v: 1 }; }
 function fixShape(d) {
+  d.shifts = d.shifts || {}; d.planCfg = d.planCfg || { maxDay: 600 };
   d.routine = d.routine || []; d.contacts = d.contacts || []; d.fridges = d.fridges || []; d.temps = d.temps || [];
   d.learn = d.learn || { dept: {}, type: {} }; d.learn.dept = d.learn.dept || {}; d.learn.type = d.learn.type || {};
   for (const x of d.tasks.concat(d.routine)) {
@@ -273,7 +274,7 @@ function setRest(id) {
 }
 if (ui.tab === 'contacts') ui.tab = 'open';
 const inRest = x => (x.rest || 'ramah') === ui.rest;
-const TITLES = { home: '', open: 'משימות פתוחות', progress: 'משימות בטיפול', closed: 'משימות סגורות', routine: 'טיפול שוטף', cal: 'יומן', contacts: 'טכנאים וספקים' };
+const TITLES = { home: '', open: 'משימות פתוחות', progress: 'משימות בטיפול', closed: 'משימות סגורות', routine: 'טיפול שוטף', cal: 'יומן', plan: 'התוכנית שלי', contacts: 'טכנאים וספקים' };
 
 function taskSort(a, b) {
   if (a.prio !== b.prio) return a.prio - b.prio;
@@ -319,13 +320,13 @@ function render() {
   $('#search-wrap').classList.toggle('hidden', ui.tab !== 'closed' && ui.tab !== 'contacts');
   $('#search').placeholder = ui.tab === 'contacts' ? 'חיפוש לפי שם, תפקיד או טלפון...' : 'חיפוש...';
 
-  const showRest = ui.tab !== 'cal' && ui.tab !== 'contacts';
+  const showRest = ui.tab !== 'cal' && ui.tab !== 'contacts' && ui.tab !== 'plan';
   $('#rest-sw').classList.toggle('hidden', !showRest);
   $('#rest-sw').querySelectorAll('[data-rest]').forEach(b => {
     if (!b.dataset.logo) { b.dataset.logo = '1'; b.innerHTML = `<span>${esc(restName(b.dataset.rest))}</span><img class="rest-logo logo-${b.dataset.rest}" src="${REST_LOGO[b.dataset.rest]}" alt="">`; }
     b.classList.toggle('on', b.dataset.rest === ui.rest);
   });
-  $('#depts').classList.toggle('hidden', ui.tab === 'cal' || ui.tab === 'home');
+  $('#depts').classList.toggle('hidden', ui.tab === 'cal' || ui.tab === 'home' || ui.tab === 'plan');
 
   if (ui.tab !== 'contacts' && ui.dept !== 'all' && !deptsOf(ui.rest).includes(ui.dept)) ui.dept = 'all';
   const items = currentItems(false);
@@ -351,7 +352,8 @@ function render() {
   }
   $('#b-routine').textContent = db.routine.filter(r => inRest(r) && routineState(r).days <= 0).length || '';
 
-  if (ui.tab === 'home') { $('#main').innerHTML = homeHtml(); return; }
+  if (ui.tab === 'home') { $('#main').innerHTML = homeHtml(); fillThumbs($('#main')); return; }
+  if (ui.tab === 'plan') { $('#main').innerHTML = planHtml(); document.querySelectorAll('#main [data-w]').forEach(i => { i.style.width = i.dataset.w + '%'; }); return; }
   if (ui.tab === 'cal') { $('#main').innerHTML = calendarHtml(); return; }
   if (ui.tab === 'contacts') { $('#main').innerHTML = contactsView(); return; }
   const list = currentItems(true);
@@ -383,7 +385,7 @@ function currentItems(applyFilter) {
     list = db.routine.filter(inRest).sort((a, b) => routineDue(a) - routineDue(b));
   } else if (ui.tab === 'contacts') {
     list = contactsFiltered();
-  } else if (ui.tab === 'home') {
+  } else if (ui.tab === 'home' || ui.tab === 'plan') {
     list = [];
   } else if (ui.tab === 'cal') {
     list = db.tasks.filter(t => t.status !== 'closed' && t.due).concat(db.routine);
@@ -506,6 +508,8 @@ function homeHtml() {
       <div class="rail-bar" aria-hidden="true"></div>
       ${rail.length ? `<div class="rail ${railAnimated ? '' : 'anim'}">${tickets}</div>` : `<div class="rail-empty">אין כלום על הפס. אין משימות דחופות או באיחור.</div>`}
     </div>
+
+    ${todayPlanHtml()}
 
     <h2 class="hm-h">מחלקות</h2>
     <div class="dgrid">${tiles}</div>
@@ -636,9 +640,10 @@ function quickAdd(prefillDue) {
     <label>מחלקה</label><div id="q-dept"></div>
     <label>סוג</label><div id="q-type"></div>
     <label>עדיפות</label><div id="q-prio"></div>
-    <button class="link-btn" data-x="q-more">📅 תאריך יעד <span class="note">(לא חובה)</span></button>
+    <button class="link-btn" data-x="q-more">📅 תאריך יעד · ⏱ זמן משוער <span class="note">(לא חובה)</span></button>
     <div id="q-more" class="hidden">
       <label>תאריך יעד</label><input id="q-due" type="date" class="field">
+      <label>⏱ כמה זמן זה ייקח בערך?</label>${estChips(null)}
     </div>
     <button class="link-btn" data-x="q-cshow" id="q-cshow">👷 טכנאי / ספק <span class="note">(לא חובה)</span></button>
     <div id="q-cwrap" class="hidden"><label>👷 טכנאי / ספק <span id="q-csug" class="auto"></span></label>
@@ -725,7 +730,7 @@ function quickSave() {
   const t = {
     id: uid(), title, notes: ($('#q-desc') ? $('#q-desc').value.trim() : ''), dept: s.dept || DEFAULT_DEPT, type: s.type || 'task', prio: s.prio,
     status: 'open', createdAt: Date.now(), log: [],
-    due: parseDate($('#q-due').value), photos: s.photos.slice(),
+    due: parseDate($('#q-due').value), photos: s.photos.slice(), est: s.est || null,
     contactId: ($('#q-contact') && $('#q-contact').value) || null,
     visitAt: ($('#q-contact') && $('#q-contact').value && parseDT($('#q-visit').value)) || null,
   };
@@ -745,7 +750,7 @@ function quickSave() {
 /* --- פרטי משימה --- */
 function taskEdit(id) {
   const t = db.tasks.find(x => x.id === id); if (!t) return;
-  sheetState = { kind: 'detail', mode: 'edit', id, rest: t.rest || 'ramah', dept: t.dept, type: t.type, prio: t.prio };
+  sheetState = { kind: 'detail', mode: 'edit', id, rest: t.rest || 'ramah', dept: t.dept, type: t.type, prio: t.prio, est: t.est || null };
   const rel = findSimilar(t.title, t.dept, t.id, t.rest);
   let actions = '';
   const doneLbl = t.type === 'task' ? '✓ סיום משימה' : '✓ סיום טיפול – סגירת התקלה';
@@ -759,6 +764,10 @@ function taskEdit(id) {
     <label>מחלקה</label><div id="pick-dept">${pickChips('dept', deptsOf(sheetState.rest), t.dept)}</div>
     <label>סוג</label>${pickChips('type', TYPES, t.type)}
     <label>עדיפות</label>${pickChips('prio', PRIOS, t.prio)}
+    <label>⏱ זמן משוער (לא חובה)</label>${estChips(t.est)}
+    <label>📌 לשבץ ליום מסוים (לא חובה)</label>
+    <div class="row mt0"><input id="d-planday" type="date" class="field" value="${t.planDay || ''}"><button class="btn small" data-x="d-clear-plan">ניקוי</button></div>
+    <div class="note">בלי שיבוץ, האפליקציה תבחר יום לבד לפי המשמרות. שיבוץ ידני עובד גם ביום של "רק משמרת".</div>
     <label>📅 תאריך יעד (לא חובה)</label>
     <div class="row mt0"><input id="d-due" type="date" class="field" value="${toInputDate(t.due)}"><button class="btn small" data-x="d-clear-due">ניקוי</button></div>
     <label>👷 טכנאי / ספק</label>
@@ -857,6 +866,11 @@ function taskDetail(id) {
   if (c) rows.push(row('👷', esc(c.name), [c.role && esc(c.role), t.visitAt && t.status !== 'closed' ? `<span class="visit-txt">מגיע ${whenTxt(t.visitAt)}</span>` : ''].filter(Boolean).join(' · '), callBtn(c, true)));
   else if (t.status !== 'closed' && t.type !== 'task') rows.push(row('👷', 'לא שובץ איש מקצוע', '', '<button class="link-btn mt0" data-x="d-edit">שיבוץ</button>'));
   if (ds) rows.push(row('📅', ds.txt.replace(/^⚠ /, ''), '', '', `class="dv-row ${ds.cls}"`));
+  if (t.status !== 'closed') {
+    const pk = computePlan().taskDay[t.id];
+    const when = pk ? (pk === dayKey(Date.now()) ? 'היום' : `יום ${HEB_WD[new Date(keyTs(pk)).getDay()]} ${new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric' }).format(keyTs(pk))}`) : '';
+    rows.push(row('🗓️', pk ? `בתוכנית: ${when}${t.planDay ? ' 📌' : ''}` : 'עוד לא בתוכנית', `זמן משוער: ${t.est ? fmtMin(t.est) : 'לא הוגדר (נחשב חצי שעה)'}`, '<button class="link-btn mt0" data-x="d-edit">שינוי</button>'));
+  }
   if (t.bell && t.bell > Date.now() && t.status !== 'closed') rows.push(row('🔔', `תזכורת ${whenTxt(t.bell)}`, 'ביומן של האייפון', '<button class="link-btn mt0" data-x="d-bell">שינוי</button>'));
   if (t.notes) rows.push(row('📝', 'תיאור', esc(t.notes)));
   openSheet(`
@@ -883,6 +897,8 @@ function detailCollect(t) {
   const title = $('#d-title').value.trim(); if (title) t.title = title;
   t.notes = $('#d-notes').value.trim();
   t.due = parseDate($('#d-due').value);
+  t.est = sheetState.est || null;
+  if ($('#d-planday')) t.planDay = $('#d-planday').value || null;
   if ($('#d-contact')) t.contactId = $('#d-contact').value || null;
   if ($('#d-visit')) {
     const v = t.contactId ? parseDT($('#d-visit').value) : null;
@@ -926,7 +942,7 @@ function closeFlow(id) {
 /* --- טיפול שוטף --- */
 function routineEdit(id) {
   const r = id ? db.routine.find(x => x.id === id) : null;
-  sheetState = { kind: 'routine', id, rest: r ? (r.rest || 'ramah') : ui.rest, dept: r ? r.dept : (ui.dept !== 'all' ? ui.dept : DEFAULT_DEPT), every: r ? r.every : 7 };
+  sheetState = { kind: 'routine', id, rest: r ? (r.rest || 'ramah') : ui.rest, dept: r ? r.dept : (ui.dept !== 'all' ? ui.dept : DEFAULT_DEPT), every: r ? r.every : 7, est: r ? r.est || null : null };
   const presets = [{ v: 1, name: 'כל יום' }, { v: 7, name: 'שבועי' }, { v: 14, name: 'דו־שבועי' }, { v: 30, name: 'חודשי' }, { v: 90, name: 'רבעוני' }, { v: 180, name: 'חצי שנתי' }];
   openSheet(`<h2>${r ? 'טיפול שוטף' : 'טיפול שוטף חדש'}</h2>
     <input id="r-title" class="field" placeholder="למשל: ניקוי מסנני מנדף" value="${r ? esc(r.title) : ''}" autocomplete="off">
@@ -934,6 +950,7 @@ function routineEdit(id) {
     <label>מחלקה</label><div id="pick-dept">${pickChips('dept', deptsOf(sheetState.rest), sheetState.dept)}</div>
     <label>תדירות</label>${pickChips('every', presets, sheetState.every)}
     <div class="row mt8 center"><span class="note">או כל</span><input id="r-every" type="number" inputmode="numeric" min="1" class="field num" value="${sheetState.every}"><span class="note">ימים</span></div>
+    <label>⏱ כמה זמן זה לוקח? (לא חובה)</label>${estChips(sheetState.est)}
     ${r ? `<div class="kv">${r.last ? `בוצע לאחרונה: ${fmtD.format(r.last)} · הבא: ${fmtD.format(routineDue(r))}` : 'עוד לא בוצע'}</div>
       <label>היסטוריה</label><div class="hist">${(r.history || []).slice().reverse().slice(0, 30).map(h => `<div class="h"><small>${fmtDT.format(h.t)}</small>${esc(h.note || 'בוצע')}</div>`).join('') || '<div class="note">אין עדיין</div>'}</div>` : ''}
     <div class="row">${r ? '<button class="btn danger" data-x="r-del">מחק</button>' : '<button class="btn" data-x="cancel">ביטול</button>'}<button class="btn primary" data-x="r-save">שמור</button></div>`);
@@ -1746,6 +1763,224 @@ document.addEventListener('input', e => {
   if (e.target.id === 'c-search') $('#c-list').innerHTML = contactListHtml(e.target.value);
 });
 
+/* =========================================================
+   משמרות ותוכנית עבודה
+   יום עבודה: עד 10 שעות בסך הכול (משמרת + משימות).
+   ========================================================= */
+const EST_OPTS = [{ v: 15, name: '¼ שעה' }, { v: 30, name: '½ שעה' }, { v: 60, name: 'שעה' }, { v: 120, name: 'שעתיים' }, { v: 240, name: '4 שעות' }];
+const DEFAULT_EST = 30;
+const HEB_WD = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+function estOf(x) { return x.est || DEFAULT_EST; }
+function fmtMin(m) {
+  m = Math.round(m);
+  if (m < 60) return `${m} דק׳`;
+  const h = Math.floor(m / 60), r = m % 60;
+  if (!r) return h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : `${h} שעות`;
+  return `${h}:${p2(r)} ש׳`;
+}
+function estChips(cur) {
+  return `<div class="chips est-chips">${EST_OPTS.map(o => `<button class="chip ${o.v === cur ? 'on' : ''}" data-est="${o.v}">${o.name}</button>`).join('')}</div>`;
+}
+function dayKey(ts) { return toInputDate(ts); }
+function keyTs(k) { return new Date(k + 'T00:00').getTime(); }
+function hm(s) { const [h, m] = String(s || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); }
+function shiftLen(e) { let a = hm(e.start), b = hm(e.end); if (b <= a) b += 24 * 60; return b - a; }
+function isShiftOnly(e, k) {
+  if (!e || e.kind !== 'shift') return false;
+  if (typeof e.only === 'boolean') return e.only;
+  const wd = new Date(keyTs(k)).getDay();
+  return wd === 5 || wd === 6; // שישי ושבת – רק משמרת כברירת מחדל
+}
+function dayCap(k) {
+  const e = db.shifts[k]; const max = db.planCfg.maxDay;
+  if (!e || e.kind === 'off') return 0;
+  if (e.kind === 'tasks') return max;
+  if (isShiftOnly(e, k)) return 0;
+  return Math.max(0, max - shiftLen(e));
+}
+function dayRests(k) {
+  const e = db.shifts[k];
+  if (!e || e.kind === 'off') return [];
+  if (e.kind === 'tasks' && (!e.rest || e.rest === 'both')) return RESTS.map(r => r.id);
+  return [e.rest || 'ramah'];
+}
+function dayLabel(k) {
+  const e = db.shifts[k];
+  if (!e) return { txt: 'לא הוגדר', cls: 'none' };
+  if (e.kind === 'off') return { txt: 'חופש', cls: 'off' };
+  if (e.kind === 'tasks') return { txt: `יום משימות${e.rest && e.rest !== 'both' ? ' – ' + restName(e.rest) : ''}`, cls: 'tasks' };
+  return { txt: `${restName(e.rest)} \u2066${e.start}–${e.end}\u2069`, cls: 'shift' };
+}
+
+/* --- חישוב התוכנית (לא נשמר; מחושב מחדש בכל תצוגה) --- */
+const PLAN_DAYS = 21;
+function computePlan() {
+  const today = startOfDay(Date.now()), days = {}, order = [];
+  for (let i = 0; i < PLAN_DAYS; i++) {
+    const k = dayKey(today + i * DAY + 3600000); // +שעה כדי לא ליפול על מעבר שעון
+    days[k] = { k, cap: dayCap(k), used: 0, items: [], rests: dayRests(k) };
+    order.push(k);
+  }
+  const lastKey = order[order.length - 1];
+  const placed = new Set(), unplaced = [], taskDay = {};
+  const put = (k, it) => { const d = days[k]; d.items.push(it); d.used += it.est; if (it.t) taskDay[it.t.id] = k; placed.add(it.t ? it.t.id : 'r' + it.r.id); };
+  const live = db.tasks.filter(t => t.status !== 'closed');
+
+  // 1. קבועים: הגעת טכנאי בשעה מסוימת, ומשימות ששובצו ידנית ליום
+  for (const t of live) {
+    if (t.visitAt) {
+      const k = dayKey(t.visitAt);
+      if (days[k]) { put(k, { t, est: estOf(t), kind: 'visit', at: t.visitAt, warn: !days[k].rests.includes(t.rest || 'ramah') ? 'אתם לא במשמרת במסעדה הזו ביום הזה' : '' }); continue; }
+    }
+    if (t.planDay && days[t.planDay]) put(t.planDay, { t, est: estOf(t), kind: 'pin' });
+  }
+  // 2. שאר המשימות לפי סדר חשיבות: דחיפות, יעד, ותק
+  const cands = live.filter(t => !placed.has(t.id)).map(t => ({ t, est: estOf(t), due: t.due ? startOfDay(t.due) : null, prio: t.prio, since: t.createdAt }));
+  for (const r of db.routine) {
+    const due = startOfDay(routineDue(r));
+    if (due <= keyTs(lastKey)) cands.push({ r, est: estOf(r), due: Math.max(due, today), prio: due < today ? 2 : 3, since: due, routine: true });
+  }
+  cands.sort((a, b) => a.prio - b.prio || (a.due ?? Infinity) - (b.due ?? Infinity) || a.since - b.since);
+  for (const c of cands) {
+    const rest = (c.t || c.r).rest || 'ramah';
+    const fits = order.filter(k => days[k].rests.includes(rest) && days[k].cap - days[k].used >= c.est && (!c.routine || keyTs(k) >= c.due));
+    if (!fits.length) {
+      // גם משימה ארוכה מהמקום הפנוי תיכנס ליום הראשון שיש בו מקום כלשהו
+      const any = order.find(k => days[k].rests.includes(rest) && days[k].cap - days[k].used > 0 && days[k].used === 0 && c.est > days[k].cap);
+      if (any) { put(any, { ...c, kind: c.routine ? 'routine' : 'auto', over: true }); continue; }
+      unplaced.push({ ...c, why: days[order[0]] && !order.some(k => days[k].rests.includes(rest)) ? `אין משמרת או יום משימות ב${restName(rest)}` : 'אין מספיק זמן פנוי בימים שהוגדרו – הגדירו עוד ימים או שבצו ידנית' });
+      continue;
+    }
+    const k = fits[0];
+    put(k, { ...c, kind: c.routine ? 'routine' : 'auto', late: c.due != null && keyTs(k) > c.due });
+  }
+  for (const k of order) days[k].items.sort((a, b) => (a.at || Infinity) - (b.at || Infinity) || a.prio - b.prio);
+  return { days, order, unplaced, taskDay };
+}
+
+/* --- מסך "התוכנית שלי" --- */
+function weekStart(offset) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay() + offset * 7); return d.getTime(); }
+function planItemHtml(it) {
+  const x = it.t || it.r;
+  const ic = it.kind === 'visit' ? '👷' : it.kind === 'routine' ? '↻' : it.kind === 'pin' ? '📌' : (TYPE_ICON[x.type] || '📝');
+  const sub = [it.kind === 'visit' ? `${contactName(x.contactId) || 'איש מקצוע'} מגיע ב־${fmtTime.format(it.at)}` : '',
+    it.kind === 'routine' ? 'טיפול שוטף' : '', x.dept || '', it.late ? '⚠ אחרי היעד' : '', it.over ? 'ארוך מהזמן הפנוי' : '', it.warn || ''].filter(Boolean).join(' · ');
+  const attr = it.t ? `data-open="${it.t.id}"` : `data-open-r="${it.r.id}"`;
+  return `<button class="pl-item ${it.t && it.t.prio === 1 ? 'hot' : ''} ${it.late || it.warn ? 'late' : ''}" ${attr}>
+    <span class="pl-ic" aria-hidden="true">${ic}</span>
+    <span class="pl-body"><b>${esc(x.title)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>
+    <span class="pl-est">${fmtMin(it.est)}</span></button>`;
+}
+function planHtml() {
+  const P = computePlan();
+  const off = ui.planWeek || 0, ws = weekStart(off), today = startOfDay(Date.now());
+  const keys = Array.from({ length: 7 }, (_, i) => dayKey(ws + i * DAY + 3600000));
+  const anyShift = keys.some(k => db.shifts[k]);
+  const prevHas = Array.from({ length: 7 }, (_, i) => dayKey(ws - 7 * DAY + i * DAY + 3600000)).some(k => db.shifts[k]);
+  const fmtR = new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'numeric' });
+  const head = `<div class="pl-nav"><button class="r-btn" data-pweek="${off - 1}" ${off <= 0 ? 'disabled' : ''} aria-label="שבוע קודם">›</button>
+    <b>${off === 0 ? 'השבוע' : off === 1 ? 'שבוע הבא' : `בעוד ${off} שבועות`} <span>${fmtR.format(ws)}–${fmtR.format(ws + 6 * DAY)}</span></b>
+    <button class="r-btn" data-pweek="${off + 1}" ${off >= 2 ? 'disabled' : ''} aria-label="שבוע הבא">‹</button></div>
+    ${!anyShift ? `<div class="pl-empty"><b>עוד לא הוגדרו משמרות לשבוע הזה</b><p>לוחצים על יום כדי להגדיר משמרת, יום משימות או חופש. לפי זה האפליקציה תסדר מה לעשות ומתי.</p>
+      ${prevHas ? '<button class="btn primary full" data-x="pl-copy">העתקת המשמרות מהשבוע הקודם</button>' : ''}</div>` : ''}`;
+  const daysHtml = keys.map(k => {
+    const ts = keyTs(k), past = ts < today, d = P.days[k], lab = dayLabel(k), e = db.shifts[k];
+    const cap = d ? d.cap : dayCap(k), used = d ? d.used : 0;
+    const only = e && isShiftOnly(e, k);
+    const pct = cap ? Math.min(100, Math.round(used / cap * 100)) : 0;
+    return `<section class="pl-day ${past ? 'past' : ''} ${ts === today ? 'today' : ''}">
+      <button class="pl-dh" data-shift="${k}">
+        <span class="pl-date"><b>${ts === today ? 'היום' : HEB_WD[new Date(ts).getDay()]}</b><small>${fmtR.format(ts)}</small></span>
+        <span class="pl-shift ${lab.cls}">${esc(lab.txt)}${only ? ' · רק משמרת' : ''}</span>
+        <span class="pl-edit" aria-hidden="true">✎</span></button>
+      ${!past && cap ? `<div class="pl-cap"><i data-w="${pct}"></i></div><div class="pl-capt">${used ? `${fmtMin(used)} משימות מתוך ${fmtMin(cap)} פנויות` : `${fmtMin(cap)} פנויות למשימות`}</div>` : ''}
+      ${!past && d && d.items.length ? `<div class="pl-items">${d.items.map(planItemHtml).join('')}</div>` : ''}
+    </section>`;
+  }).join('');
+  const un = off === 0 && P.unplaced.length ? `<h2 class="hm-h">לא נכנס לתוכנית</h2><div class="pl-items">${P.unplaced.slice(0, 12).map(c => planItemHtml({ ...c, kind: c.routine ? 'routine' : 'auto', warn: c.why })).join('')}</div>` : '';
+  const total = keys.reduce((a, k) => a + (P.days[k] ? P.days[k].used : 0), 0);
+  return `<section class="plan">${head}${anyShift && total ? `<p class="pl-sum">${fmtMin(total)} משימות מתוכננות השבוע</p>` : ''}${daysHtml}${un}
+    <p class="note pl-note">הסדר מומלץ: קודם דחופות, אחר כך מה שהיעד שלו קרוב, טכנאים בשעה שנקבעה, וטיפול שוטף. משימה בלי הערכת זמן נחשבת כחצי שעה. יום עבודה: עד ${fmtMin(db.planCfg.maxDay)} כולל המשמרת.</p></section>`;
+}
+function todayPlanHtml() {
+  const k = dayKey(Date.now()), e = db.shifts[k];
+  const anyShift = Object.keys(db.shifts).some(x => keyTs(x) >= startOfDay(Date.now()) - 7 * DAY);
+  if (!anyShift) return `<button class="pl-cta" data-tab="plan"><span aria-hidden="true">🗓️</span><span><b>תכננו את השבוע</b><small>מכניסים משמרות, והאפליקציה מסדרת מה לעשות ומתי</small></span></button>`;
+  const P = computePlan(), d = P.days[k], lab = dayLabel(k);
+  const items = d ? d.items : [];
+  return `<div class="pl-today"><button class="pl-th" data-tab="plan"><b>התוכנית להיום</b><span class="pl-shift ${lab.cls}">${esc(lab.txt)}${e && isShiftOnly(e, k) ? ' · רק משמרת' : ''}</span></button>
+    ${items.length ? `<div class="pl-items">${items.slice(0, 6).map(planItemHtml).join('')}</div>${items.length > 6 ? `<button class="link-btn" data-tab="plan">ועוד ${items.length - 6} ›</button>` : ''}`
+      : `<p class="note">${!e || e.kind === 'off' ? 'אין משימות מתוכננות להיום.' : isShiftOnly(e, k) ? 'היום רק משמרת – בלי משימות.' : 'אין משימות שמחכות להיום 🎉'}</p>`}</div>`;
+}
+
+/* --- עריכת יום (משמרת / יום משימות / חופש) --- */
+function shiftSheet(k) {
+  const e = db.shifts[k] || {};
+  const last = Object.entries(db.shifts).filter(([, v]) => v.kind === 'shift').sort((a, b) => a[0] < b[0] ? 1 : -1)[0];
+  sheetState = { kind: 'shift', key: k, skind: e.kind || 'shift', rest: e.rest || (last ? last[1].rest : ui.rest),
+    start: e.start || (last ? last[1].start : '12:00'), end: e.end || (last ? last[1].end : '20:00'),
+    only: e.kind === 'shift' ? isShiftOnly(e, k) : isShiftOnly({ kind: 'shift' }, k) };
+  renderShiftSheet();
+}
+function renderShiftSheet() {
+  const s = sheetState, ts = keyTs(s.key);
+  const len = s.skind === 'shift' ? shiftLen(s) : 0;
+  const free = s.skind === 'off' ? 0 : s.skind === 'tasks' ? db.planCfg.maxDay : s.only ? 0 : Math.max(0, db.planCfg.maxDay - len);
+  openSheet(`<h2>${HEB_WD[new Date(ts).getDay()]} ${new Intl.DateTimeFormat('he-IL', { day: 'numeric', month: 'long' }).format(ts)}</h2>
+    <div class="seg">${[['shift', 'משמרת'], ['tasks', 'יום משימות'], ['off', 'חופש']].map(([v, n]) => `<button class="seg-b ${s.skind === v ? 'on' : ''}" data-skind="${v}">${n}</button>`).join('')}</div>
+    ${s.skind !== 'off' ? `<label>מסעדה</label><div class="chips">${RESTS.map(r => [r.id, r.name]).concat(s.skind === 'tasks' ? [['both', 'שתיהן']] : []).map(([v, n]) => `<button class="chip ${s.rest === v ? 'on' : ''}" data-srest2="${v}">${esc(n)}</button>`).join('')}</div>` : ''}
+    ${s.skind === 'shift' ? `<label>שעות המשמרת</label>
+      <div class="row mt0 center"><input id="sh-start" type="time" class="field" value="${s.start}"><span class="note">עד</span><input id="sh-end" type="time" class="field" value="${s.end}"></div>
+      <button class="tgl ${s.only ? 'on' : ''}" data-x="sh-only"><span class="tg-box">${s.only ? '✓' : ''}</span><span><b>רק משמרת</b><small>בלי משימות ביום הזה. משימה דחופה אפשר לשבץ ידנית.</small></span></button>` : ''}
+    <div class="sh-sum">${s.skind === 'off' ? 'יום חופש – לא יתוכננו משימות.' : s.skind === 'tasks' ? `יום משימות: עד ${fmtMin(free)} למשימות.` : `משמרת של ${fmtMin(len)}${s.only ? ' – בלי משימות.' : free ? `, נשארות ${fmtMin(free)} למשימות.` : ' – לא נשאר זמן למשימות.'}`}</div>
+    <div class="dv-bar">${db.shifts[s.key] ? '<button class="btn danger" data-x="sh-del">ניקוי</button>' : '<button class="btn" data-x="cancel">ביטול</button>'}<button class="btn primary" data-x="sh-save">שמירה</button></div>`);
+}
+function readShiftInputs() {
+  if ($('#sh-start')) sheetState.start = $('#sh-start').value || sheetState.start;
+  if ($('#sh-end')) sheetState.end = $('#sh-end').value || sheetState.end;
+}
+
+/* --- אירועים של התוכנית --- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('button'); if (!el) return;
+  const d = el.dataset;
+  if (d.est && sheetState) {
+    const v = Number(d.est); sheetState.est = sheetState.est === v ? null : v;
+    el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', Number(c.dataset.est) === sheetState.est)); return;
+  }
+  if (d.pweek !== undefined) { if (!el.disabled) { ui.planWeek = Number(d.pweek); render(); } return; }
+  if (d.shift) return shiftSheet(d.shift);
+  if (sheetState && sheetState.kind === 'shift') {
+    if (d.skind) { readShiftInputs(); sheetState.skind = d.skind; if (d.skind === 'shift' && sheetState.rest === 'both') sheetState.rest = ui.rest; return renderShiftSheet(); }
+    if (d.srest2) { readShiftInputs(); sheetState.rest = d.srest2; return renderShiftSheet(); }
+    if (d.x === 'sh-only') { readShiftInputs(); sheetState.only = !sheetState.only; return renderShiftSheet(); }
+    if (d.x === 'sh-save') {
+      readShiftInputs(); const s = sheetState;
+      const v = { kind: s.skind };
+      if (s.skind !== 'off') v.rest = s.rest;
+      if (s.skind === 'shift') { v.start = s.start; v.end = s.end; v.only = s.only; if (shiftLen(v) > db.planCfg.maxDay) toast(`שימו לב: המשמרת ארוכה מ־${fmtMin(db.planCfg.maxDay)}`); }
+      db.shifts[s.key] = v; save(); closeSheet(); render(); return;
+    }
+    if (d.x === 'sh-del') { delete db.shifts[sheetState.key]; save(); closeSheet(); render(); return; }
+  }
+  if (d.x === 'pl-copy') {
+    const ws = weekStart(ui.planWeek || 0); let n = 0;
+    for (let i = 0; i < 7; i++) {
+      const from = dayKey(ws - 7 * DAY + i * DAY + 3600000), to = dayKey(ws + i * DAY + 3600000);
+      if (db.shifts[from] && !db.shifts[to]) { db.shifts[to] = { ...db.shifts[from] }; n++; }
+    }
+    save(); render(); toast(n ? `הועתקו ${n} ימים – אפשר לשנות כל יום בלחיצה` : 'אין מה להעתיק');
+  }
+});
+document.addEventListener('input', e => {
+  if ((e.target.id === 'sh-start' || e.target.id === 'sh-end') && sheetState && sheetState.kind === 'shift') {
+    readShiftInputs();
+    const s = sheetState, len = shiftLen(s), free = s.only ? 0 : Math.max(0, db.planCfg.maxDay - len);
+    const el = document.querySelector('.sh-sum');
+    if (el) el.textContent = `משמרת של ${fmtMin(len)}${s.only ? ' – בלי משימות.' : free ? `, נשארות ${fmtMin(free)} למשימות.` : ' – לא נשאר זמן למשימות.'}`;
+  }
+});
+
 /* ---------- אירועים ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('button, .card, .r-item, #sheet-bg'); if (!el) return;
@@ -1829,6 +2064,7 @@ document.addEventListener('click', e => {
       return;
     }
     case 'd-clear-due': $('#d-due').value = ''; return;
+    case 'd-clear-plan': $('#d-planday').value = ''; return;
     case 'd-clear-visit': $('#d-visit').value = ''; return;
     case 'd-save': detailCollect(t); save(); render(); taskDetail(t.id); return toast('נשמר');
     case 'd-edit': return taskEdit(t.id);
@@ -1869,8 +2105,8 @@ document.addEventListener('click', e => {
     case 'r-save': {
       const title = $('#r-title').value.trim(); if (!title) return $('#r-title').focus();
       const every = Math.max(1, Number($('#r-every').value) || s.every || 7);
-      if (s.id) Object.assign(db.routine.find(y => y.id === s.id), { title, rest: s.rest, dept: s.dept, every });
-      else db.routine.push({ id: uid(), title, rest: s.rest, dept: s.dept, every, last: null, createdAt: Date.now(), history: [] });
+      if (s.id) Object.assign(db.routine.find(y => y.id === s.id), { title, rest: s.rest, dept: s.dept, every, est: s.est || null });
+      else db.routine.push({ id: uid(), title, rest: s.rest, dept: s.dept, every, est: s.est || null, last: null, createdAt: Date.now(), history: [] });
       save(); closeSheet(); render(); return toast('נשמר');
     }
     case 'r-del':

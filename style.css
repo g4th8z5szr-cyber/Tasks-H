@@ -522,3 +522,60 @@ body:not([data-view=home]) .rest-sw .seg-b { padding: 7px 4px; }
 .qs-open { margin-top: 10px; }
 
 .qrow { grid-template-columns: repeat(4, 1fr); }
+
+/* ===== תוכנית ומשמרות ===== */
+.plan { padding: 2px 2px 20px; }
+.pl-nav { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 10px; }
+.pl-nav b { font-size: 17px; font-weight: 800; text-align: center; }
+.pl-nav b span { display: block; font-size: 13px; font-weight: 500; color: var(--muted); }
+.pl-nav .r-btn { width: 40px; height: 36px; font-size: 20px; padding: 0; }
+.pl-sum { margin: 0 2px 10px; font-weight: 700; color: var(--muted); }
+.pl-empty { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 0 var(--line); }
+.pl-empty p { color: var(--muted); margin: 6px 0 12px; line-height: 1.5; }
+.pl-day { background: var(--card); border-radius: 18px; margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 0 var(--line), 0 6px 16px -12px rgba(16,24,40,.3); }
+.pl-day.past { opacity: .5; }
+.pl-day.today { box-shadow: inset 0 0 0 2px var(--accent), 0 6px 16px -12px rgba(16,24,40,.3); }
+.pl-dh { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: right; }
+.pl-date { display: flex; flex-direction: column; min-width: 54px; }
+.pl-date b { font-size: 16px; font-weight: 800; }
+.pl-date small { color: var(--muted); font-size: 13px; }
+.pl-shift { font-size: 14px; font-weight: 700; padding: 5px 10px; border-radius: 10px; background: var(--chip); color: var(--muted); }
+.pl-shift.shift { background: var(--accent-soft); color: var(--accent); }
+.pl-shift.tasks { background: color-mix(in srgb, var(--ok) 15%, var(--card)); color: var(--ok); }
+.pl-shift.off { background: var(--chip); color: var(--muted); }
+.pl-edit { margin-inline-start: auto; color: var(--muted); font-size: 18px; }
+.pl-cap { height: 6px; margin: 0 14px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.pl-cap i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; }
+.pl-capt { margin: 6px 14px 10px; font-size: 13px; color: var(--muted); }
+.pl-items { display: flex; flex-direction: column; }
+.pl-day .pl-items { border-top: 1px solid var(--line); }
+.pl-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; text-align: right; border-bottom: 1px solid var(--line); width: 100%; }
+.pl-item:last-child { border-bottom: 0; }
+.pl-ic { width: 34px; height: 34px; border-radius: 10px; background: var(--chip); display: grid; place-items: center; font-size: 17px; flex: none; }
+.pl-item.hot .pl-ic { box-shadow: inset 0 0 0 2px var(--p1); }
+.pl-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pl-body b { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-body small { color: var(--muted); font-size: 13px; }
+.pl-item.late small { color: var(--p1); font-weight: 600; }
+.pl-est { flex: none; font-size: 13px; font-weight: 700; color: var(--muted); background: var(--chip); padding: 3px 8px; border-radius: 8px; }
+.pl-note { margin-top: 14px; line-height: 1.6; }
+.plan > .pl-items { background: var(--card); border-radius: 18px; overflow: hidden; }
+/* בבית */
+.pl-today { background: var(--card); border-radius: 18px; overflow: hidden; margin-top: 24px; box-shadow: 0 1px 0 var(--line); }
+.pl-th { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; text-align: right; border-bottom: 1px solid var(--line); }
+.pl-th b { font-size: 17px; font-weight: 800; }
+.pl-today .note { margin: 12px 14px; }
+.pl-cta { width: 100%; margin-top: 24px; display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; text-align: right;
+  background: var(--accent-soft); color: var(--text); }
+.pl-cta > span:first-child { font-size: 28px; }
+.pl-cta b { display: block; font-size: 16px; font-weight: 800; }
+.pl-cta small { color: var(--muted); font-size: 13px; }
+/* עריכת יום */
+.tgl { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 14px; background: var(--bg); text-align: right; }
+.tg-box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; font-weight: 800; color: #fff; }
+.tgl.on .tg-box { background: var(--accent); border-color: var(--accent); }
+.tgl b { display: block; font-size: 15px; }
+.tgl small { color: var(--muted); font-size: 13px; }
+.sh-sum { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--accent-soft); font-weight: 600; }
+.est-chips .chip { padding: 7px 11px; }
+input[type=time].field { flex: 1; text-align: center; }
